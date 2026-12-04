@@ -83,4 +83,13 @@ public class NexoPositionObscuringScreen extends NexoOptionScreen {
 		};
 		return Component.translatable(key);
 	}
+
+	/** What the QoL menu's search can find on this screen — see {@link NexoSettingsIndex}. */
+	static void indexSettings() {
+		Component where = Component.translatable("nexomod.settings.positionObscuring.title");
+		for (String key : new String[] {"nexomod.settings.obscure.preset", "nexomod.settings.obscure.coords",
+				"nexomod.settings.obscure.blockRotation", "nexomod.settings.obscure.bedrockFloor"}) {
+			NexoSettingsIndex.register(Component.translatable(key), where, NexoPositionObscuringScreen::new);
+		}
+	}
 }

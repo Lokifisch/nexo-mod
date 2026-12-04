@@ -47,7 +47,7 @@ public final class NexoContainerSearch {
 				if (!box.isFocused() || !box.canConsumeInput()) {
 					return true;
 				}
-				if (event.key() == 256) {
+				if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
 					screen.setFocused(null);
 				} else {
 					box.keyPressed(event);

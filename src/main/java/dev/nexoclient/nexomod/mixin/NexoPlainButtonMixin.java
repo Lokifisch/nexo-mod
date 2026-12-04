@@ -29,7 +29,7 @@ public abstract class NexoPlainButtonMixin {
 					target = "Lnet/minecraft/client/gui/components/Button$Plain;extractDefaultLabel(Lnet/minecraft/client/gui/ActiveTextCollector;)V"))
 	private void nexomod$row(Button.Plain self, ActiveTextCollector text, Operation<Void> original,
 			@Local(argsOnly = true) GuiGraphicsExtractor graphics) {
-		NexoRowRenderer.Parts parts = NexoHudVisibility.nexoSkinActive() && self.getWidth() >= NexoRowRenderer.MIN_ROW_WIDTH
+		NexoRowRenderer.Parts parts = NexoHudVisibility.skinActiveNow() && self.getWidth() >= NexoRowRenderer.MIN_ROW_WIDTH
 				? NexoRowRenderer.parse(self.getMessage())
 				: null;
 		if (parts == null) {

@@ -114,7 +114,7 @@ public final class NexoCapes {
 		if (mc.level == null && (rosterRead || ownKnown || ++titleTicks < 60)) {
 			return;
 		}
-		if (!NexoConfig.get().nexoCapesEnabled() || rosterBusy || now < nextRoster) {
+		if (!NexoConfig.get().showOthersCapes() || rosterBusy || now < nextRoster) {
 			return;
 		}
 		if (mc.level == null) {
@@ -162,11 +162,13 @@ public final class NexoCapes {
 
 	/** The custom cape texture this player wears, once it has arrived; null otherwise. Render thread. */
 	public static Identifier capeFor(UUID player) {
-		if (!NexoConfig.get().nexoCapesEnabled()) {
+		var user = Minecraft.getInstance().getUser();
+		boolean self = user != null && player.equals(user.getProfileId());
+		// "No one" hides everybody else's cape; the player's own stays on.
+		if (!self && !NexoConfig.get().showOthersCapes()) {
 			return null;
 		}
-		var user = Minecraft.getInstance().getUser();
-		boolean own = ownKnown && user != null && player.equals(user.getProfileId()) && player.equals(ownOwner);
+		boolean own = ownKnown && self && player.equals(ownOwner);
 		String cape = own ? ownCape : worn.get(HASHES.computeIfAbsent(player, NexoCapes::hash));
 		return cape == null ? null : texture(cape, false);
 	}

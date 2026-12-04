@@ -23,6 +23,8 @@ import net.minecraft.network.chat.Component;
  * player's screenshots to.
  */
 public final class NexoScreenshotTools {
+	/** What vanilla names a screenshot (timestamp, optional suffix, .png): the delete key and the manager list only these. */
+	public static final java.util.regex.Pattern FILENAME = java.util.regex.Pattern.compile("\\d{4}-\\d{2}-\\d{2}_\\d{2}\\.\\d{2}\\.\\d{2}.*\\.png");
 	private static KeyMapping openKey;
 	private static KeyMapping deleteKey;
 
@@ -46,7 +48,8 @@ public final class NexoScreenshotTools {
 		}
 	}
 
-	private static void open(Minecraft client, Path dir) {
+	/** Opens {@code dir} in the system file manager; also used by the screenshot manager screen. */
+	public static void open(Minecraft client, Path dir) {
 		try {
 			Files.createDirectories(dir);
 			String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
@@ -65,7 +68,7 @@ public final class NexoScreenshotTools {
 		}
 		try (Stream<Path> files = Files.list(dir)) {
 			Path newest = files.filter(p -> Files.isRegularFile(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)
-							&& p.getFileName().toString().matches("\\d{4}-\\d{2}-\\d{2}_\\d{2}\\.\\d{2}\\.\\d{2}.*\\.png"))
+							&& FILENAME.matcher(p.getFileName().toString()).matches())
 					.max(Comparator.comparingLong(p -> p.toFile().lastModified())).orElse(null);
 			if (newest == null) {
 				say(client, "No screenshots to delete");

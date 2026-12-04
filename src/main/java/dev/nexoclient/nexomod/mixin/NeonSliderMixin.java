@@ -45,7 +45,7 @@ public abstract class NeonSliderMixin {
 					target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
 					ordinal = 0))
 	private void nexomod$box(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, int color) {
-		if (!NexoHudVisibility.nexoSkinActive()) {
+		if (!NexoHudVisibility.skinActiveNow()) {
 			graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
 			return;
 		}
@@ -67,7 +67,7 @@ public abstract class NeonSliderMixin {
 		// A slider too narrow for the row layout keeps vanilla's label, so it
 		// keeps vanilla's handle too — otherwise it would show no position at all.
 		AbstractSliderButton self = (AbstractSliderButton) (Object) this;
-		if (!NexoHudVisibility.nexoSkinActive() || self.getWidth() < NexoRowRenderer.MIN_ROW_WIDTH) {
+		if (!NexoHudVisibility.skinActiveNow() || self.getWidth() < NexoRowRenderer.MIN_ROW_WIDTH) {
 			graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
 		}
 	}
@@ -80,7 +80,7 @@ public abstract class NeonSliderMixin {
 					target = "Lnet/minecraft/client/gui/components/AbstractSliderButton;extractScrollingStringOverContents(Lnet/minecraft/client/gui/ActiveTextCollector;Lnet/minecraft/network/chat/Component;I)V"))
 	private void nexomod$row(AbstractSliderButton self, ActiveTextCollector text, Component message, int margin,
 			Operation<Void> original, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
-		if (!NexoHudVisibility.nexoSkinActive() || self.getWidth() < NexoRowRenderer.MIN_ROW_WIDTH) {
+		if (!NexoHudVisibility.skinActiveNow() || self.getWidth() < NexoRowRenderer.MIN_ROW_WIDTH) {
 			original.call(self, text, message, margin);
 			return;
 		}

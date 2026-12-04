@@ -265,7 +265,7 @@ public final class NexoCapeAccount {
 
 	/** Every second: has the launcher changed the shared file? Every few minutes while uploads wait: are they decided? */
 	static void tick(Minecraft mc) {
-		if (++ticks % WATCH_TICKS != 0 || !NexoConfig.get().nexoCapesEnabled()) {
+		if (++ticks % WATCH_TICKS != 0) {
 			return;
 		}
 		UUID owner = owner();
@@ -289,7 +289,9 @@ public final class NexoCapeAccount {
 			NexoMod.LOGGER.debug("[nexomod] Capes: could not read the file shared with the launcher.", e);
 		}
 		long now = System.currentTimeMillis();
-		if (!waiting.isEmpty() && !checking && now >= nextDecisionCheck && NexoEmoteAccount.canSignIn()) {
+		// The only network call here, and it signs in: not made at all while other players' capes are off.
+		if (!waiting.isEmpty() && !checking && now >= nextDecisionCheck && NexoConfig.get().showOthersCapes()
+				&& NexoEmoteAccount.canSignIn()) {
 			nextDecisionCheck = now + DECISION_MILLIS;
 			checkDecisions(mc);
 		}

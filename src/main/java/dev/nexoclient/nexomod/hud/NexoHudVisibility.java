@@ -173,4 +173,24 @@ public final class NexoHudVisibility {
 	public static boolean nexoSkinActive() {
 		return visible() && dev.nexoclient.nexomod.screen.NexoConfig.get().customMenusEnabled();
 	}
+
+	/**
+	 * {@link #nexoSkinActive()} for one screen: false as well when the player chose "use vanilla" for
+	 * that screen (Appearance > per-screen list). Matched on the screen's exact class, so a subclass
+	 * from another mod follows the master switch rather than its parent's opt-out.
+	 *
+	 * @param screen what is being drawn; null (no screen open) means only the master switch applies
+	 */
+	public static boolean skinActiveFor(net.minecraft.client.gui.screens.Screen screen) {
+		return nexoSkinActive()
+				&& (screen == null || !dev.nexoclient.nexomod.screen.NexoConfig.get().skinOptedOut(screen.getClass().getName()));
+	}
+
+	/**
+	 * For a widget or other piece that does not know its screen: the one open right now. A widget
+	 * drawn under a popup (the parent a modal redraws) is judged by the popup's class.
+	 */
+	public static boolean skinActiveNow() {
+		return skinActiveFor(Minecraft.getInstance().gui.screen());
+	}
 }

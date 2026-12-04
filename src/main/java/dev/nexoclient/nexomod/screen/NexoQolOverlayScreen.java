@@ -168,6 +168,14 @@ public class NexoQolOverlayScreen extends Screen {
 					module.tactical() ? Component.translatable("nexomod.qol.card.tactical") : null);
 		}
 
+		// While searching, individual settings that match follow the modules; a click opens their screen.
+		String needle = query.strip().toLowerCase(java.util.Locale.ROOT);
+		if (!needle.isEmpty()) {
+			for (NexoSettingsIndex.Entry entry : NexoSettingsIndex.search(needle)) {
+				addSettingRow(entry);
+			}
+		}
+
 		// Measure the content BEFORE wrapping it. ScrollableLayout's scroll range is
 		// contentHeight - viewportHeight, and Mth.clamp does not guard min > max: an
 		// unmeasured content layout reports height 0, so the range comes out negative
@@ -220,6 +228,8 @@ public class NexoQolOverlayScreen extends Screen {
 		addTab("nexomod.qol.tab.chat", net.minecraft.world.item.Items.WRITABLE_BOOK, () -> new NexoChatTweaksScreen(this));
 		addTab("nexomod.qol.tab.macros", net.minecraft.world.item.Items.REPEATER, () -> new NexoMacroListScreen(this));
 		addTab("nexomod.qol.tab.appearance", net.minecraft.world.item.Items.PAINTING, () -> new NexoAppearanceScreen(this));
+		addTab("nexomod.qol.tab.stats", net.minecraft.world.item.Items.CLOCK, () -> new NexoStatsScreen(this));
+		addTab("nexomod.qol.tab.screenshots", net.minecraft.world.item.Items.MAP, () -> new NexoScreenshotManagerScreen(this));
 		// Only outside a world. Switching account while connected swaps the session's
 		// chat-signing keys mid-connection: the client then sends the *other*
 		// account's key to a server it joined as the first, which gets it kicked
@@ -279,6 +289,22 @@ public class NexoQolOverlayScreen extends Screen {
 		}
 		matchCount++;
 		NexoModuleCard row = new NexoModuleCard(rowWidth(), ROW_HEIGHT, name, description, state, onToggle, onPress, tag)
+				.stagger(rowCount++);
+		if (entrancePlayed) {
+			row.noReveal();
+		}
+		shownRows.add(row);
+		moduleRows.addChild(row);
+	}
+
+	/**
+	 * A setting found by the search. Not counted in {@link #moduleStates}: the header's "N / M active"
+	 * is about modules, and a setting has no on/off of its own to add to it.
+	 */
+	private void addSettingRow(NexoSettingsIndex.Entry entry) {
+		matchCount++;
+		NexoModuleCard row = NexoModuleCard.setting(rowWidth(), ROW_HEIGHT, entry.label(), entry.where(),
+						() -> minecraft.gui.setScreen(entry.open().apply(this)))
 				.stagger(rowCount++);
 		if (entrancePlayed) {
 			row.noReveal();

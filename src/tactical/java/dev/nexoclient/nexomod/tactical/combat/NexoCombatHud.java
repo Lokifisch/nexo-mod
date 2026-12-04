@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 
 import dev.nexoclient.nexomod.NexoMod;
 import dev.nexoclient.nexomod.hud.NexoHudVisibility;
+import dev.nexoclient.nexomod.hud.NexoHudSlots;
 import dev.nexoclient.nexomod.screen.NexoConfig;
 
 /**
@@ -28,10 +29,18 @@ public final class NexoCombatHud {
 	}
 
 	public static void register() {
+		NexoHudSlots.Slot fall = NexoHudSlots.register("FALL_WARNING", Component.literal("Fall Warning"), 80, 10,
+				NexoHudSlots.anchor((gw, gh, w, h) -> gw / 2 - 40, (gw, gh, w, h) -> gh / 2 + 20),
+				() -> NexoConfig.get().fallWarningEnabled());
+		NexoHudSlots.Slot radar = NexoHudSlots.register("PLAYER_RADAR", Component.literal("Player Radar"),
+				RADAR_SIZE, RADAR_SIZE, NexoHudSlots.anchor((gw, gh, w, h) -> 8, (gw, gh, w, h) -> gh / 2 - RADAR_SIZE / 2),
+				() -> NexoConfig.get().playerRadarEnabled());
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR,
-				Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "fall_warning"), NexoCombatHud::drawFall);
+				Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "fall_warning"),
+				NexoHudSlots.wrap(fall, NexoCombatHud::drawFall));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR,
-				Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "player_radar"), NexoCombatHud::drawRadar);
+				Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "player_radar"),
+				NexoHudSlots.wrap(radar, NexoCombatHud::drawRadar));
 	}
 
 	private static boolean hudHidden(Minecraft client) {

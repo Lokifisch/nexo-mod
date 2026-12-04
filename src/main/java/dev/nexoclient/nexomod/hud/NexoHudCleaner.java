@@ -1,12 +1,9 @@
 package dev.nexoclient.nexomod.hud;
 
-import org.joml.Matrix3x2fStack;
-
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
 
 /**
  * Turns off vanilla HUD pieces that Nexo already replaces, plus two that are
@@ -60,27 +57,13 @@ public final class NexoHudCleaner {
 			if (entry.hidden().getAsBoolean()) {
 				return;
 			}
-			int[] offset = entry.offset(graphics.guiWidth(), graphics.guiHeight());
-			float scale = entry.scale();
-			if (offset[0] == 0 && offset[1] == 0 && scale == 1f) {
-				// Untouched: no matrix push at all, so an unmoved HUD costs nothing.
-				original.extractRenderState(graphics, delta);
-				return;
-			}
-
-			Matrix3x2fStack pose = graphics.pose();
-			pose.pushMatrix();
-			pose.translate(offset[0], offset[1]);
-			if (scale != 1f) {
-				// Scaled about the element's own corner, so resizing in the editor
-				// grows it away from the handle instead of sliding it across the screen.
-				ScreenRectangle bounds = entry.resolveBounds(graphics.guiWidth(), graphics.guiHeight());
-				pose.translate(bounds.left(), bounds.top());
-				pose.scale(scale, scale);
-				pose.translate(-bounds.left(), -bounds.top());
-			}
-			original.extractRenderState(graphics, delta);
-			pose.popMatrix();
+			int gw = graphics.guiWidth();
+			int gh = graphics.guiHeight();
+			// An unmoved element costs no matrix at all; see NexoHudSlots.drawMoved,
+			// which also holds the scale pivot (the corner vanilla draws at).
+			NexoHudSlots.drawMoved(graphics, delta, original, entry.offset(gw, gh), entry.scale(),
+					entry.anchor().x(gw, gh, entry.nominalWidth(), entry.nominalHeight()),
+					entry.anchor().y(gw, gh, entry.nominalWidth(), entry.nominalHeight()));
 		}
 	}
 }

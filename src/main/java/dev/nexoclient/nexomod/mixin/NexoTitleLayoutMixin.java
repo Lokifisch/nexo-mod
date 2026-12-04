@@ -56,8 +56,8 @@ import dev.nexoclient.nexomod.screen.NexoStyle;
  * two redirects of the same call crash the game at startup, where wrappers
  * chain.
  *
- * <p>Everything here is skipped while {@link NexoHudVisibility#nexoSkinActive()}
- * is false, leaving vanilla's title screen exactly as it was.
+ * <p>Everything here is skipped while {@link NexoHudVisibility#skinActiveFor} is false for this screen
+ * (the re-skin is off, or the player chose vanilla for the title screen), leaving vanilla's title screen exactly as it was.
  */
 @Mixin(TitleScreen.class)
 public abstract class NexoTitleLayoutMixin extends Screen {
@@ -81,7 +81,7 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
 	private void nexomod$layout(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-		if (!NexoHudVisibility.nexoSkinActive()) {
+		if (!NexoHudVisibility.skinActiveFor(this)) {
 			return;
 		}
 		List<AbstractWidget> big = new ArrayList<>();
@@ -262,7 +262,7 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 	@Inject(method = "extractRenderState", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
 	private void nexomod$shade(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-		if (!NexoHudVisibility.nexoSkinActive()) {
+		if (!NexoHudVisibility.skinActiveFor(this)) {
 			return;
 		}
 		// fillGradient only runs top to bottom, so the left-to-right fade is strips.
@@ -279,7 +279,7 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 			target = "Lnet/minecraft/client/gui/components/LogoRenderer;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IF)V"))
 	private void nexomod$wordmark(LogoRenderer logo, GuiGraphicsExtractor graphics, int screenWidth, float alpha,
 			Operation<Void> original) {
-		if (!NexoHudVisibility.nexoSkinActive()) {
+		if (!NexoHudVisibility.skinActiveFor(this)) {
 			original.call(logo, graphics, screenWidth, alpha);
 			return;
 		}
@@ -320,7 +320,7 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 			target = "Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
 	private void nexomod$realmsIcons(com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen icons, GuiGraphicsExtractor graphics,
 			int mouseX, int mouseY, float partialTick, Operation<Void> original) {
-		if (!NexoHudVisibility.nexoSkinActive()) {
+		if (!NexoHudVisibility.skinActiveFor(this)) {
 			original.call(icons, graphics, mouseX, mouseY, partialTick);
 			return;
 		}
@@ -343,6 +343,6 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 	@WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/components/SplashRenderer;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;ILnet/minecraft/client/gui/Font;F)V"))
 	private boolean nexomod$splash(SplashRenderer splash, GuiGraphicsExtractor graphics, int screenWidth, Font font, float alpha) {
-		return !NexoHudVisibility.nexoSkinActive();
+		return !NexoHudVisibility.skinActiveFor(this);
 	}
 }

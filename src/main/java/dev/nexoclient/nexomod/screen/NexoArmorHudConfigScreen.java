@@ -38,6 +38,10 @@ public class NexoArmorHudConfigScreen extends NexoModalScreen {
 				}));
 
 		if (config.armorHudEnabled()) {
+			NexoButton preset = NexoPresetButtons.create(NexoPresets.ARMOR_HUD, config::armorHudPreset,
+					config::applyArmorHudPreset, () -> minecraft.gui.setScreen(new NexoArmorHudConfigScreen(parent)), ROW_WIDTH);
+			preset.setTooltip(Tooltip.create(Component.translatable("nexomod.preset.tooltip")));
+			layout.addChild(preset);
 			section("nexomod.settings.armorHud.section.layout");
 			layout.addChild(CycleButton.<NexoConfig.ArmorOrientation>builder(NexoArmorHudConfigScreen::orientationLabel,
 							config.armorHudOrientation())

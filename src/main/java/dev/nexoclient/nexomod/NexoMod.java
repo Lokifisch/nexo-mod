@@ -110,6 +110,8 @@ public class NexoMod implements ClientModInitializer {
 		dev.nexoclient.nexomod.emotes.NexoEmotes.register();
 		dev.nexoclient.nexomod.capes.NexoCapes.register();
 		dev.nexoclient.nexomod.whois.NexoWhois.register();
+		dev.nexoclient.nexomod.voice.NexoVoiceChatInstall.register();
+		dev.nexoclient.nexomod.store.NexoModStoreScreen.register();
 		// Builtins first: the registry must be populated before a profile is
 		// applied, and the Tactical initialiser adds its own modules to the same
 		// list later in the same startup.
@@ -138,6 +140,9 @@ public class NexoMod implements ClientModInitializer {
 		dev.nexoclient.nexomod.hud.NexoHitOverlay.register();
 		dev.nexoclient.nexomod.hud.NexoDurabilityWarning.register();
 		dev.nexoclient.nexomod.hud.NexoStackCount.register();
+		dev.nexoclient.nexomod.hud.NexoShulkerPreview.register();
+		dev.nexoclient.nexomod.hud.NexoWaypoints.register();
+		dev.nexoclient.nexomod.replay.NexoReplay.register();
 		dev.nexoclient.nexomod.hud.NexoAutoReconnect.register();
 		dev.nexoclient.nexomod.hud.NexoContainerSearch.register();
 		dev.nexoclient.nexomod.util.NexoScreenshotTools.register();

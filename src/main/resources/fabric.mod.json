@@ -14,6 +14,9 @@
 	"entrypoints": {
 		"client": [
 			"dev.nexoclient.nexomod.NexoMod"${tactical_entrypoints}
+		],
+		"voicechat": [
+			"dev.nexoclient.nexomod.voice.NexoVoicePlugin"
 		]${tactical_seedcracker}
 	},
 	"mixins": [

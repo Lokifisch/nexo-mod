@@ -164,7 +164,11 @@ public final class NexoTitleExtras {
 
 	public static void register() {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-			if (screen instanceof TitleScreen && NexoHudVisibility.nexoSkinActive()) {
+			if (screen instanceof TitleScreen) {
+				// Whatever the title screen looks like: a player who turned the Nexo look off still gets asked once.
+				dev.nexoclient.nexomod.screen.NexoSetupWizardScreen.openOnce(client, screen);
+			}
+			if (screen instanceof TitleScreen && NexoHudVisibility.skinActiveFor(screen)) {
 				build(client, screen, width, height);
 			}
 		});

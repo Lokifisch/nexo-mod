@@ -44,7 +44,10 @@
 		"NoRenderHitboxMixin",
 		"NoRenderProfilerMixin",
 		"TotemPopMixin",
-		"ScreenWidgetInvoker"
+		"ShulkerTooltipMixin",
+		"ContainerTooltipPinMixin",
+		"ScreenWidgetInvoker",
+		"CrashCatchMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

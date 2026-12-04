@@ -13,6 +13,21 @@ The Fabric mod half of [Nexo Client](https://github.com/Lokifisch/nexo-client) �
 
 ## Features
 
+### Mod manager (H, or `/nexomods`)
+
+New in 0.12.0.
+
+<p>
+  <img src="docs/screenshots/mod-manager.png" width="49%" alt="Installed mods with switches and settings buttons">
+  <img src="docs/screenshots/mod-store.png" width="49%" alt="Modrinth store">
+</p>
+
+- Installed mods with on/off switches, search, All/On/Off filter and right-click uninstall.
+- A **Settings** button for mods that offer a config screen to [Mod Menu](https://modrinth.com/mod/modmenu) (Mod Menu has to be installed).
+- A Modrinth store that installs a mod with its whole dependency tree, shown before you confirm. Downloads are checked against Modrinth's SHA-512, which catches a broken download, not a malicious upload.
+- Your own `.jar` files: drop them on the menu or type a path. Nothing checks them; a mod can do anything the game can.
+- Live loading and unloading where possible. Many mods work without a restart; some need one, and the menu says so. This part is experimental.
+
 - **LAN-over-internet tunneling** — share a singleplayer world with friends over the internet without port forwarding, via a QUIC relay. Uses Nexo's own [QUIClime](https://github.com/vgskye/e4mc-quiclime) relay at `relay.nexomc.dev` by default (protocol from [e4mc](https://github.com/vgskye/e4mc-minecraft-architectury)); swappable via config. Cross-platform (Linux/Windows/macOS) native codec bundled into the jar.
 - **Microsoft account sign-in** — browser-based OAuth device flow, no separate launcher account juggling. Multi-account storage with instant switching, offline-account support, and protection against logging out of whichever account actually launched the game. The store is AES-256-GCM encrypted under a key **derived from this machine's hardware** (CPU, mainboard, and GPU identity) rather than one written to disk — so a config folder copied into a shared modpack can't be decrypted anywhere but the machine it came from.
 - **Position obscuring** — a set of anti-doxxing measures for streaming and public servers, under Nexo Settings → Position Obscuring. Presets are None / Full / Custom:

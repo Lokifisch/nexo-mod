@@ -62,9 +62,11 @@ public final class NexoVanillaHud {
 			if (override == null) {
 				return NO_OFFSET;
 			}
+			// From the clamped box, so a saved spot that no longer fits the window still draws where its handle is.
+			ScreenRectangle box = resolveBounds(guiWidth, guiHeight);
 			return new int[]{
-					override.x - anchor.x(guiWidth, guiHeight, nominalWidth, nominalHeight),
-					override.y - anchor.y(guiWidth, guiHeight, nominalWidth, nominalHeight)
+					box.left() - anchor.x(guiWidth, guiHeight, nominalWidth, nominalHeight),
+					box.top() - anchor.y(guiWidth, guiHeight, nominalWidth, nominalHeight)
 			};
 		}
 
@@ -145,5 +147,39 @@ public final class NexoVanillaHud {
 						public int y(int guiWidth, int guiHeight, int width, int height) {
 							return 12;
 						}
-					}));
+					}),
+			// Pieces with nothing to hide, only to move: the bottom of the screen and the
+			// title. Anchors are vanilla's own spots in 26.3's Gui, estimated: an anchor that is
+			// a few pixels off leaves the handle that far off its piece, and status bars shift on
+			// their own for absorption rows or a mount, so they are only ever approximate.
+			plain(VanillaHudElements.HOTBAR, NexoHudLayout.Element.VANILLA_HOTBAR, 182, 22,
+					(gw, gh, w, h) -> (gw - w) / 2, (gw, gh, w, h) -> gh - 22),
+			plain(VanillaHudElements.HEALTH_BAR, NexoHudLayout.Element.VANILLA_HEALTH, 81, 10,
+					(gw, gh, w, h) -> gw / 2 - 91, (gw, gh, w, h) -> gh - 39),
+			plain(VanillaHudElements.FOOD_BAR, NexoHudLayout.Element.VANILLA_FOOD, 81, 10,
+					(gw, gh, w, h) -> gw / 2 + 10, (gw, gh, w, h) -> gh - 39),
+			plain(VanillaHudElements.ARMOR_BAR, NexoHudLayout.Element.VANILLA_ARMOR, 81, 10,
+					(gw, gh, w, h) -> gw / 2 - 91, (gw, gh, w, h) -> gh - 49),
+			plain(VanillaHudElements.AIR_BAR, NexoHudLayout.Element.VANILLA_AIR, 81, 10,
+					(gw, gh, w, h) -> gw / 2 + 10, (gw, gh, w, h) -> gh - 49),
+			plain(VanillaHudElements.INFO_BAR, NexoHudLayout.Element.VANILLA_XP_BAR, 182, 5,
+					(gw, gh, w, h) -> (gw - w) / 2, (gw, gh, w, h) -> gh - 29),
+			plain(VanillaHudElements.EXPERIENCE_LEVEL, NexoHudLayout.Element.VANILLA_XP_LEVEL, 24, 10,
+					(gw, gh, w, h) -> (gw - w) / 2, (gw, gh, w, h) -> gh - 35),
+			plain(VanillaHudElements.HELD_ITEM_TOOLTIP, NexoHudLayout.Element.VANILLA_HELD_ITEM, 120, 10,
+					(gw, gh, w, h) -> (gw - w) / 2, (gw, gh, w, h) -> gh - 59),
+			plain(VanillaHudElements.TITLE_AND_SUBTITLE, NexoHudLayout.Element.VANILLA_TITLE, 200, 50,
+					(gw, gh, w, h) -> (gw - w) / 2, (gw, gh, w, h) -> gh / 2 - 30),
+			plain(VanillaHudElements.SUBTITLES, NexoHudLayout.Element.VANILLA_SUBTITLES, 140, 40,
+					(gw, gh, w, h) -> gw - w - 2, (gw, gh, w, h) -> gh - 60),
+			plain(VanillaHudElements.PLAYER_LIST, NexoHudLayout.Element.VANILLA_PLAYER_LIST, 300, 120,
+					(gw, gh, w, h) -> (gw - w) / 2, (gw, gh, w, h) -> 10));
+
+	/** An entry with no "hide" switch, only a position. */
+	private static Entry plain(Identifier id, NexoHudLayout.Element slot, int width, int height,
+			NexoHudSlots.Pos x, NexoHudSlots.Pos y) {
+		return new Entry(id, slot,
+				Component.translatable("nexomod.hudEditor.vanilla." + slot.name().toLowerCase(java.util.Locale.ROOT)),
+				() -> false, width, height, NexoHudSlots.anchor(x, y));
+	}
 }

@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.EntityHitResult;
 
 import dev.nexoclient.nexomod.hud.NexoHudVisibility;
+import dev.nexoclient.nexomod.hud.NexoHudSlots;
 import dev.nexoclient.nexomod.hud.NexoStatsHud;
 import dev.nexoclient.nexomod.screen.NexoConfig;
 import dev.nexoclient.nexomod.screen.NexoStyle;
@@ -81,7 +82,12 @@ public final class NexoServerView implements HudElement {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, ID, new NexoServerView());
+		// Draws under the stats HUD, so its anchor follows that box; dragging it overrides this.
+		NexoHudSlots.Slot view = NexoHudSlots.register("SERVER_VIEW", Component.literal("Server View"), 130, 50,
+				NexoHudSlots.anchor((gw, gh, w, h) -> MARGIN,
+						(gw, gh, w, h) -> Math.max(MARGIN, NexoStatsHud.resolveBounds(gw, gh).bottom() + MARGIN)),
+				() -> NexoConfig.get().serverViewEnabled());
+		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, ID, NexoHudSlots.wrap(view, new NexoServerView()));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
 		ClientPreAttackCallback.EVENT.register((client, player, hand) -> {
 			recordAttack(client);

@@ -18,6 +18,7 @@ import dev.nexoclient.nexomod.hud.NexoComboCounter;
 import dev.nexoclient.nexomod.hud.NexoCpsCounter;
 import dev.nexoclient.nexomod.hud.NexoFadingLogHud;
 import dev.nexoclient.nexomod.hud.NexoHudLayout;
+import dev.nexoclient.nexomod.hud.NexoHudSlots;
 import dev.nexoclient.nexomod.hud.NexoInventoryHud;
 import dev.nexoclient.nexomod.hud.NexoKeystrokesHud;
 import dev.nexoclient.nexomod.hud.NexoMiniPlayerHud;
@@ -46,7 +47,7 @@ import dev.nexoclient.nexomod.hud.NexoVanillaHud;
 public class NexoHudEditorScreen extends Screen {
 	private static final int RESIZE_GRIP = 8;
 
-	private record Draggable(NexoHudLayout.Element element, Component label,
+	private record Draggable(String key, Component label,
 			BiFunction<Integer, Integer, ScreenRectangle> bounds) {
 	}
 
@@ -89,7 +90,7 @@ public class NexoHudEditorScreen extends Screen {
 
 	private static NexoElement nexo(NexoHudLayout.Element element, String label,
 			BiFunction<Integer, Integer, ScreenRectangle> bounds, BooleanSupplier enabled) {
-		return new NexoElement(new Draggable(element, Component.translatable(label), bounds), enabled);
+		return new NexoElement(new Draggable(element.name(), Component.translatable(label), bounds), enabled);
 	}
 
 	/**
@@ -110,16 +111,22 @@ public class NexoHudEditorScreen extends Screen {
 			}
 			// entry.label() is the HUD Cleaner's "Hide …" toggle text; the editor
 			// names the thing itself.
-			all.add(new Draggable(entry.slot(),
+			all.add(new Draggable(entry.slot().name(),
 					Component.translatable("nexomod.hudEditor.vanilla." + entry.slot().name().toLowerCase(java.util.Locale.ROOT)),
 					entry::resolveBounds));
+		}
+		// Pieces registered as slots (the stack count, and the whole Tactical set).
+		for (NexoHudSlots.Slot slot : NexoHudSlots.all()) {
+			if (slot.enabled().getAsBoolean()) {
+				all.add(new Draggable(slot.key(), slot.label(), slot::resolveBounds));
+			}
 		}
 		return all;
 	}
 
 	private final Screen parent;
 
-	private NexoHudLayout.Element dragging;
+	private String dragging;
 	private boolean resizingDrag;
 	private double dragStartMouseX;
 	private double dragStartMouseY;
@@ -168,7 +175,7 @@ public class NexoHudEditorScreen extends Screen {
 			ScreenRectangle bounds = d.bounds().apply(graphics.guiWidth(), graphics.guiHeight());
 			// The box under the cursor or being dragged is the one that lights up;
 			// the rest are dashed placeholders.
-			boolean lit = d.element() == dragging
+			boolean lit = d.key().equals(dragging)
 					|| (dragging == null && !overPanel(mouseX, mouseY) && bounds.containsPoint(mouseX, mouseY));
 			if (lit) {
 				NexoShapes.glow(graphics, bounds.left(), bounds.top(), bounds.right(), bounds.bottom(), NexoStyle.ACCENT, 3, 0.2F);
@@ -251,7 +258,7 @@ public class NexoHudEditorScreen extends Screen {
 				boolean onGrip = mx >= bounds.right() - RESIZE_GRIP && mx <= bounds.right()
 						&& my >= bounds.bottom() - RESIZE_GRIP && my <= bounds.bottom();
 				if (onGrip || bounds.containsPoint(mx, my)) {
-					startDrag(d.element(), bounds, event, onGrip);
+					startDrag(d.key(), bounds, event, onGrip);
 					return true;
 				}
 			}
@@ -259,7 +266,7 @@ public class NexoHudEditorScreen extends Screen {
 		return super.mouseClicked(event, doubleClick);
 	}
 
-	private void startDrag(NexoHudLayout.Element element, ScreenRectangle bounds, MouseButtonEvent event, boolean resize) {
+	private void startDrag(String element, ScreenRectangle bounds, MouseButtonEvent event, boolean resize) {
 		dragging = element;
 		resizingDrag = resize;
 		moved = false;

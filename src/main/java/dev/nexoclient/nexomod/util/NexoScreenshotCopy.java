@@ -68,7 +68,7 @@ public final class NexoScreenshotCopy {
 				}
 				if (tmp != null) {
 					Path file = tmp;
-					Thread t = new Thread(() -> copy(client, file), "nexo-screenshot-copy");
+					Thread t = new Thread(() -> copy(file, text -> say(client, text)), "nexo-screenshot-copy");
 					t.setDaemon(true);
 					t.start();
 				}
@@ -76,7 +76,36 @@ public final class NexoScreenshotCopy {
 		}
 	}
 
-	private static void copy(Minecraft client, Path png) {
+	/**
+	 * Puts a screenshot already on disk on the clipboard, for the screenshot manager. Works on a
+	 * temporary copy, because {@link #copy} deletes the file it is given; the original is never
+	 * touched. The file copy and the clipboard tool both run on a worker thread, never the caller's;
+	 * {@code report} gets one line of outcome there.
+	 */
+	public static void copyFile(Path source, java.util.function.Consumer<String> report) {
+		Thread t = new Thread(() -> {
+			Path tmp = null;
+			try {
+				tmp = Files.createTempFile("nexo-shot", ".png");
+				Files.copy(source, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			} catch (IOException e) {
+				if (tmp != null) {
+					try {
+						Files.deleteIfExists(tmp);
+					} catch (IOException ignored) {
+						// best effort
+					}
+				}
+				report.accept("Screenshot copy failed: " + e.getMessage());
+				return;
+			}
+			copy(tmp, report);
+		}, "nexo-screenshot-copy");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private static void copy(Path png, java.util.function.Consumer<String> report) {
 		try {
 			String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
 			ProcessBuilder pb;
@@ -106,14 +135,14 @@ public final class NexoScreenshotCopy {
 			// the clipboard is claimed. A hang means something is wrong.
 			if (!p.waitFor(10, TimeUnit.SECONDS)) {
 				p.destroyForcibly();
-				say(client, "Screenshot copy failed: clipboard tool timed out");
+				report.accept("Screenshot copy failed: clipboard tool timed out");
 			} else if (p.exitValue() != 0) {
-				say(client, "Screenshot copy failed: clipboard tool exited " + p.exitValue());
+				report.accept("Screenshot copy failed: clipboard tool exited " + p.exitValue());
 			} else {
-				say(client, "Screenshot copied");
+				report.accept("Screenshot copied");
 			}
 		} catch (IOException e) {
-			say(client, "Screenshot copy failed: " + e.getMessage() + " (is wl-copy / xclip installed?)");
+			report.accept("Screenshot copy failed: " + e.getMessage() + " (is wl-copy / xclip installed?)");
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		} finally {

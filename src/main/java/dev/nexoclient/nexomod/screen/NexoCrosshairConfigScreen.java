@@ -35,6 +35,11 @@ public class NexoCrosshairConfigScreen extends NexoModalScreen {
 					reopen();
 				}));
 
+		NexoButton preset = NexoPresetButtons.create(NexoPresets.CROSSHAIR, config::crosshairPreset,
+				config::applyCrosshairPreset, this::reopen, ROW_WIDTH);
+		preset.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("nexomod.preset.tooltip")));
+		layout.addChild(preset);
+
 		NexoCrosshair.Shape[] shapes = NexoCrosshair.Shape.values();
 		layout.addChild(Button.builder(
 				Component.translatable("nexomod.qol.crosshair.shape",

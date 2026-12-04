@@ -22,7 +22,11 @@ public final class NexoStackCount implements HudElement {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, ID, new NexoStackCount());
+		// Draws beside the hotbar on its own; the slot only carries it wherever it is dragged.
+		NexoHudSlots.Slot slot = NexoHudSlots.register("STACK_COUNT", Component.translatable("nexomod.hudEditor.stackCount"),
+				60, 10, NexoHudSlots.anchor((gw, gh, w, h) -> gw / 2 + 98, (gw, gh, w, h) -> gh - 16),
+				() -> NexoConfig.get().stackCountEnabled());
+		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, ID, NexoHudSlots.wrap(slot, new NexoStackCount()));
 	}
 
 	@Override

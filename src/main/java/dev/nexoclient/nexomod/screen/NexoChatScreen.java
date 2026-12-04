@@ -67,4 +67,13 @@ public class NexoChatScreen extends NexoOptionScreen {
 						button -> client.gui.setScreen(new NexoChatSearchScreen(client.gui.screen())))
 				.pos(list.rowX(), 0).size(list.rowWidth(), list.rowHeight()).build());
 	}
+
+	/** What the QoL menu's search can find on this screen — see {@link NexoSettingsIndex}. */
+	static void indexSettings() {
+		Component where = Component.translatable("nexomod.settings.chat.title");
+		for (String key : new String[] {"nexomod.settings.chat.history", "nexomod.settings.chat.filter",
+				"nexomod.settings.chat.patterns", "nexomod.settings.chat.search"}) {
+			NexoSettingsIndex.register(Component.translatable(key), where, NexoChatScreen::new);
+		}
+	}
 }

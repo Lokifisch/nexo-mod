@@ -295,6 +295,11 @@ public final class NexoConfig {
 	}
 
 	private boolean customMenusEnabled;
+	/**
+	 * Class names of screens that keep vanilla's look although {@link #customMenusEnabled} is on (exact
+	 * class, no subclasses). Replaced whole on change, so the render path reads it without a lock.
+	 */
+	private volatile Set<String> skinOptOut = Set.of();
 	private boolean customFontEnabled;
 	private boolean smoothEdgesEnabled = true;
 	private BackgroundStyle backgroundStyle;
@@ -351,8 +356,8 @@ public final class NexoConfig {
 	private boolean emoteShopEnabled = false;
 	/** Emote sync through the relay. Tells others in the room you run Nexo. On unless turned off. */
 	private boolean emoteSyncEnabled = true;
-	/** Other Nexo players' custom capes, from the public worn list. */
-	private boolean nexoCapesEnabled = true;
+	/** Whose custom capes are shown (from the public worn list). Your own is always shown. */
+	private CapeVisibility capeVisibility = CapeVisibility.EVERYONE;
 	/** Cape physics: 0 off (vanilla's stiff cape), 1 calm, 2 lively. */
 	private int capePhysics = 1;
 	private boolean emoteSyncNoticeShown = false;
@@ -362,6 +367,8 @@ public final class NexoConfig {
 	private final String[] emoteWheel = {"", "", "", "", "", "", "", ""};
 	/** NexoSMP has been added to the server list once. Never cleared, so deleting it sticks. */
 	private boolean defaultServerAdded = false;
+	/** The first-run setup wizard has been shown. True until load() says otherwise, so no other path can nag. */
+	private boolean setupDone = true;
 
 	/**
 	 * HUD cleaner. Every one of these defaults to false: they hide vanilla
@@ -380,6 +387,9 @@ public final class NexoConfig {
 	private boolean durabilityWarningEnabled;
 	private boolean autoReconnectEnabled;
 	private boolean stackCountEnabled;
+	private boolean shulkerPreviewEnabled = true;
+	private boolean waypointsEnabled = true;
+	private boolean replayEnabled;
 	private boolean containerSearchEnabled;
 	private boolean oreHighlightEnabled;
 	private boolean fallWarningEnabled;
@@ -571,6 +581,20 @@ public final class NexoConfig {
 	public void setCustomMenusEnabled(boolean enabled) {
 		this.customMenusEnabled = enabled;
 		save();
+	}
+
+	/** True when this screen class name is on the "keep vanilla" list. Cheap enough for per-widget, per-frame use. */
+	public boolean skinOptedOut(String screenClassName) {
+		Set<String> out = skinOptOut;
+		return !out.isEmpty() && out.contains(screenClassName);
+	}
+
+	public void setSkinOptOut(java.util.Collection<String> classNames, boolean optedOut) {
+		Set<String> next = new java.util.TreeSet<>(skinOptOut);
+		if (optedOut ? next.addAll(classNames) : next.removeAll(classNames)) {
+			skinOptOut = Set.copyOf(next);
+			save();
+		}
 	}
 
 	public boolean smoothEdgesEnabled() {
@@ -1007,6 +1031,59 @@ public final class NexoConfig {
 		save();
 	}
 
+	/** Whether the first-run setup wizard has been shown. See {@link NexoSetupLogic} for who counts as done. */
+	public boolean setupDone() {
+		return setupDone;
+	}
+
+	public void markSetupDone() {
+		if (!setupDone) {
+			setupDone = true;
+			save();
+		}
+	}
+
+	/** Which crosshair preset the knobs sit on, or -1 for Custom. */
+	public int crosshairPreset() {
+		return NexoPresets.CROSSHAIR.match(new int[] {crosshairShape.ordinal(), crosshairColor, crosshairSize,
+				crosshairThickness, crosshairGap, crosshairOutline ? 1 : 0, crosshairCooldown ? 1 : 0});
+	}
+
+	/** Writes preset {@code index}'s knobs into the crosshair settings. Does not switch the crosshair on. */
+	public void applyCrosshairPreset(int index) {
+		int[] p = NexoPresets.CROSSHAIR.knobs(index);
+		crosshairShape = dev.nexoclient.nexomod.hud.NexoCrosshair.Shape.values()[p[0]];
+		crosshairColor = p[1];
+		crosshairSize = p[2];
+		crosshairThickness = p[3];
+		crosshairGap = p[4];
+		crosshairOutline = p[5] != 0;
+		crosshairCooldown = p[6] != 0;
+		save();
+	}
+
+	/** Which armour HUD preset the knobs sit on, or -1 for Custom. */
+	public int armorHudPreset() {
+		return NexoPresets.ARMOR_HUD.match(new int[] {armorHudOrientation.ordinal(), armorHudOffhandEnabled ? 1 : 0,
+				armorHudHeldItemEnabled ? 1 : 0, armorHudDurabilityMode.ordinal(), armorHudWarnPercent});
+	}
+
+	/** Writes preset {@code index}'s knobs into the armour HUD settings. Does not switch the HUD on. */
+	public void applyArmorHudPreset(int index) {
+		int[] p = NexoPresets.ARMOR_HUD.knobs(index);
+		ArmorOrientation orientation = ArmorOrientation.values()[p[0]];
+		if (orientation != armorHudOrientation) {
+			// The nominal box swaps its axes with the orientation, so a saved position would land somewhere arbitrary.
+			dev.nexoclient.nexomod.hud.NexoHudLayout.get().reset(dev.nexoclient.nexomod.hud.NexoHudLayout.Element.ARMOR);
+		}
+		armorHudOrientation = orientation;
+		armorHudOffhandEnabled = p[1] != 0;
+		armorHudHeldItemEnabled = p[2] != 0;
+		armorHudDurabilityMode = ArmorDurabilityMode.values()[p[3]];
+		armorHudWarnPercent = p[4];
+		save();
+	}
+
 	public boolean emoteSyncNoticeShown() {
 		return emoteSyncNoticeShown;
 	}
@@ -1036,13 +1113,28 @@ public final class NexoConfig {
 		save();
 	}
 
-	public boolean nexoCapesEnabled() {
-		return nexoCapesEnabled;
+	/** Whose custom capes this player sees. Their own cape is not affected; "No one" also stops the roster download. */
+	public enum CapeVisibility {
+		EVERYONE,
+		NO_ONE;
+
+		public CapeVisibility next() {
+			return values()[(ordinal() + 1) % values().length];
+		}
 	}
 
-	public void setNexoCapesEnabled(boolean enabled) {
-		this.nexoCapesEnabled = enabled;
+	public CapeVisibility capeVisibility() {
+		return capeVisibility;
+	}
+
+	public void setCapeVisibility(CapeVisibility visibility) {
+		this.capeVisibility = visibility;
 		save();
+	}
+
+	/** Other players' custom capes are shown. */
+	public boolean showOthersCapes() {
+		return capeVisibility == CapeVisibility.EVERYONE;
 	}
 
 	public static final String[] CAPE_PHYSICS = {"Off", "Calm", "Lively"};
@@ -1261,6 +1353,33 @@ public final class NexoConfig {
 
 	public boolean stackCountEnabled() {
 		return stackCountEnabled;
+	}
+
+	public boolean replayEnabled() {
+		return replayEnabled;
+	}
+
+	public void setReplayEnabled(boolean enabled) {
+		this.replayEnabled = enabled;
+		save();
+	}
+
+	public boolean waypointsEnabled() {
+		return waypointsEnabled;
+	}
+
+	public void setWaypointsEnabled(boolean enabled) {
+		this.waypointsEnabled = enabled;
+		save();
+	}
+
+	public boolean shulkerPreviewEnabled() {
+		return shulkerPreviewEnabled;
+	}
+
+	public void setShulkerPreviewEnabled(boolean enabled) {
+		this.shulkerPreviewEnabled = enabled;
+		save();
 	}
 
 	public void setStackCountEnabled(boolean enabled) {
@@ -2140,11 +2259,14 @@ public final class NexoConfig {
 
 	private static NexoConfig load() {
 		Properties props = new Properties();
-		if (Files.exists(PATH)) {
+		boolean fileExisted = Files.exists(PATH);
+		boolean readFailed = false;
+		if (fileExisted) {
 			try (InputStream in = Files.newInputStream(PATH)) {
 				props.load(in);
 			} catch (IOException e) {
 				LOGGER.warn("Failed to read {}, using defaults", PATH, e);
+				readFailed = true;
 				// Unknown now: don't bring back a server someone deleted, or write these
 				// defaults over their settings to record having done so.
 				props.setProperty("defaultServerAdded", "true");
@@ -2166,10 +2288,17 @@ public final class NexoConfig {
 				.withBedrockHoleSettings(props)
 				.withChatSettings(props)
 				.withBadgeSettings(props)
+				.withSkinSettings(props)
 				.withQolOverlaySettings(props)
 				.withArmorHudSettings(props)
 				.withFullFeatureSettings(props)
-				.withTheme(props);
+				.withTheme(props)
+				.withSetupFlag(props, fileExisted, readFailed);
+	}
+
+	private NexoConfig withSetupFlag(Properties props, boolean fileExisted, boolean readFailed) {
+		setupDone = NexoSetupLogic.setupDone(fileExisted, readFailed, props.getProperty("setupDone"));
+		return this;
 	}
 
 	private NexoConfig withTheme(Properties props) {
@@ -2200,6 +2329,13 @@ public final class NexoConfig {
 
 
 	/** @see #withBedrockHoleSettings for why these are applied after construction. */
+	private NexoConfig withSkinSettings(Properties props) {
+		skinOptOut = Set.copyOf(java.util.Arrays.stream(props.getProperty("skinOptOut", "").split(","))
+				.map(String::strip).filter(name -> !name.isEmpty()).toList());
+		return this;
+	}
+
+	/** @see #withBedrockHoleSettings for why these are applied after construction. */
 	private NexoConfig withQolOverlaySettings(Properties props) {
 		keystrokesHudEnabled = Boolean.parseBoolean(props.getProperty("keystrokesHudEnabled", "false"));
 		cpsCounterEnabled = Boolean.parseBoolean(props.getProperty("cpsCounterEnabled", "false"));
@@ -2217,7 +2353,10 @@ public final class NexoConfig {
 		emoteShopEnabled = Boolean.parseBoolean(props.getProperty("emoteShopEnabled", "false"));
 		// A new key: 0.9.0 wrote its old default of "off" under the former one, which can't be told from a choice.
 		emoteSyncEnabled = Boolean.parseBoolean(props.getProperty("emoteSyncOn", "true"));
-		nexoCapesEnabled = Boolean.parseBoolean(props.getProperty("nexoCapesOn", "true"));
+		// Replaces the on/off "nexoCapesOn": off becomes "No one". A file from before has only the old key;
+		// once saved it has only the new one.
+		capeVisibility = enumOrDefault(CapeVisibility.class, props.getProperty("capeVisibility"),
+				Boolean.parseBoolean(props.getProperty("nexoCapesOn", "true")) ? CapeVisibility.EVERYONE : CapeVisibility.NO_ONE);
 		// Before the three levels it was on or off, and on meant what is now Lively; Calm is the gentler default.
 		String physics = props.getProperty("capePhysics");
 		capePhysics = physics != null ? Math.floorMod(parseIntOr(physics, 1), CAPE_PHYSICS.length)
@@ -2244,6 +2383,10 @@ public final class NexoConfig {
 		durabilityWarningEnabled = Boolean.parseBoolean(props.getProperty("durabilityWarningEnabled", "false"));
 		autoReconnectEnabled = Boolean.parseBoolean(props.getProperty("autoReconnectEnabled", "false"));
 		stackCountEnabled = Boolean.parseBoolean(props.getProperty("stackCountEnabled", "false"));
+		// New key: the old "shulkerPreviewEnabled" saved false for everyone while it was off by default.
+		shulkerPreviewEnabled = Boolean.parseBoolean(props.getProperty("shulkerPreviewOn", "true"));
+		waypointsEnabled = Boolean.parseBoolean(props.getProperty("waypointsEnabled", "true"));
+		replayEnabled = Boolean.parseBoolean(props.getProperty("replayEnabled", "false"));
 		containerSearchEnabled = Boolean.parseBoolean(props.getProperty("containerSearchEnabled", "false"));
 		oreHighlightEnabled = Boolean.parseBoolean(props.getProperty("oreHighlightEnabled", "false"));
 		fallWarningEnabled = Boolean.parseBoolean(props.getProperty("fallWarningEnabled", "false"));
@@ -2466,6 +2609,7 @@ public final class NexoConfig {
 	private void save() {
 		Properties props = new Properties();
 		props.setProperty("customMenusEnabled", Boolean.toString(customMenusEnabled));
+		props.setProperty("skinOptOut", String.join(",", new java.util.TreeSet<>(skinOptOut)));
 		props.setProperty("customFontEnabled", Boolean.toString(customFontEnabled));
 		props.setProperty("smoothEdgesEnabled", Boolean.toString(smoothEdgesEnabled));
 		props.setProperty("backgroundStyle", backgroundStyle.name());
@@ -2510,12 +2654,13 @@ public final class NexoConfig {
 		props.setProperty("windowTitleServerEnabled", Boolean.toString(windowTitleServerEnabled));
 		props.setProperty("emoteShopEnabled", Boolean.toString(emoteShopEnabled));
 		props.setProperty("emoteSyncOn", Boolean.toString(emoteSyncEnabled));
-		props.setProperty("nexoCapesOn", Boolean.toString(nexoCapesEnabled));
+		props.setProperty("capeVisibility", capeVisibility.name());
 		props.setProperty("capePhysics", Integer.toString(capePhysics));
 		props.setProperty("emoteSyncNoticeShown", Boolean.toString(emoteSyncNoticeShown));
 		props.setProperty("whoisChatDefault", Boolean.toString(whoisChatDefault));
 		props.setProperty("emoteWheel", String.join(",", emoteWheel));
 		props.setProperty("defaultServerAdded", Boolean.toString(defaultServerAdded));
+		props.setProperty("setupDone", Boolean.toString(setupDone));
 		props.setProperty("hideVanillaActionbar", Boolean.toString(hideVanillaActionbar));
 		props.setProperty("hideVanillaPotionIcons", Boolean.toString(hideVanillaPotionIcons));
 		props.setProperty("hideScoreboard", Boolean.toString(hideScoreboard));
@@ -2526,6 +2671,9 @@ public final class NexoConfig {
 		props.setProperty("durabilityWarningEnabled", Boolean.toString(durabilityWarningEnabled));
 		props.setProperty("autoReconnectEnabled", Boolean.toString(autoReconnectEnabled));
 		props.setProperty("stackCountEnabled", Boolean.toString(stackCountEnabled));
+		props.setProperty("shulkerPreviewOn", Boolean.toString(shulkerPreviewEnabled));
+		props.setProperty("waypointsEnabled", Boolean.toString(waypointsEnabled));
+		props.setProperty("replayEnabled", Boolean.toString(replayEnabled));
 		props.setProperty("containerSearchEnabled", Boolean.toString(containerSearchEnabled));
 		props.setProperty("oreHighlightEnabled", Boolean.toString(oreHighlightEnabled));
 		props.setProperty("fallWarningEnabled", Boolean.toString(fallWarningEnabled));

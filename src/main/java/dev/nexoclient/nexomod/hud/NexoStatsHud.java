@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -31,6 +33,7 @@ import dev.nexoclient.nexomod.NexoMod;
 import dev.nexoclient.nexomod.coords.CoordObfuscator;
 import dev.nexoclient.nexomod.screen.NexoConfig;
 import dev.nexoclient.nexomod.screen.NexoStyle;
+import dev.nexoclient.nexomod.util.NexoPaths;
 
 /**
  * A stack of small stat lines — FPS, ping, and the rest of
@@ -41,10 +44,12 @@ import dev.nexoclient.nexomod.screen.NexoStyle;
  * just as well; see {@code NexoStatsConfigScreen} for that checklist.
  *
  * <p>Session-scoped counters (deaths, blocks broken) reset on
- * {@link ClientPlayConnectionEvents#JOIN} — they describe "this session",
- * not a lifetime total, and are deliberately never persisted to disk for the
- * same reason {@link NexoHudVisibility}'s flags aren't: a stale count from
- * last time you played would be a wrong number, not a missing one.
+ * {@link ClientPlayConnectionEvents#JOIN} — the session lines describe "this
+ * session" and are never read back from disk: a stale count from last time you
+ * played would be a wrong number, not a missing one. What each session added is
+ * instead folded into {@link NexoLifetimeStats} (on disconnect, on game exit,
+ * and as a checkpoint every few minutes so a crash costs minutes, not the whole
+ * session), and the "lifetime" lines show that total plus the live session.
  */
 public final class NexoStatsHud implements HudElement {
 	private static final Identifier ID = Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "stats_hud");
@@ -57,10 +62,23 @@ public final class NexoStatsHud implements HudElement {
 	private static final int TICKS_PER_DAY = 24000;
 	private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
-	private static final AtomicLong sessionStart = new AtomicLong(System.currentTimeMillis());
+	/** nanoTime, not wall clock: a laptop asleep mid-session must not count as play time. */
+	private static final AtomicLong sessionStart = new AtomicLong(System.nanoTime());
 	private static final AtomicInteger deaths = new AtomicInteger();
 	private static final AtomicInteger blocksBroken = new AtomicInteger();
 	private static volatile boolean wasDead;
+
+	/** Profile UUID the open session belongs to; null while not in a world. */
+	private static volatile String sessionOwner;
+	/** What the open session has already written to the lifetime store, so a flush adds only the difference. */
+	private static long flushedSeconds;
+	private static int flushedDeaths;
+	private static int flushedBlocks;
+	private static boolean sessionCounted;
+	private static int checkpointTicks;
+	/** A crash loses at most this much of a session. */
+	private static final int CHECKPOINT_TICKS = 6000;
+	private static NexoLifetimeStats lifetimeStore;
 
 	/** Horizontal speed, recomputed once per client tick — see {@link #trackSpeed}. */
 	private static volatile float speedBlocksPerSecond;
@@ -89,18 +107,34 @@ public final class NexoStatsHud implements HudElement {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, ID, INSTANCE);
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-			sessionStart.set(System.currentTimeMillis());
+			// DISCONNECT normally closed the last one; this covers a join that skipped it.
+			flushSession();
+			sessionStart.set(System.nanoTime());
 			deaths.set(0);
 			blocksBroken.set(0);
 			wasDead = false;
+			flushedSeconds = 0;
+			flushedDeaths = 0;
+			flushedBlocks = 0;
+			sessionCounted = false;
+			sessionOwner = currentAccount();
 			// A tick count from the previous server is meaningless against this
 			// one's — treated as "no sample yet" rather than feeding a garbage
 			// delta into the first packet of the new session.
 			lastGameTime = -1L;
 			estimatedMspt = -1F;
 		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			flushSession();
+			sessionOwner = null;
+		});
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> flushSession());
 		ClientPlayerBlockBreakEvents.AFTER.register((level, player, pos, state) -> blocksBroken.incrementAndGet());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (sessionOwner != null && ++checkpointTicks >= CHECKPOINT_TICKS) {
+				checkpointTicks = 0;
+				flushSession();
+			}
 			LocalPlayer player = client.player;
 			if (player == null) {
 				hasLastPosition = false;
@@ -146,11 +180,19 @@ public final class NexoStatsHud implements HudElement {
 		NexoStatsRegistry.register("facing", Component.translatable("nexomod.stats.facing"),
 				NexoStatsHud::facingText);
 		NexoStatsRegistry.register("session", Component.translatable("nexomod.stats.session"),
-				() -> durationText(System.currentTimeMillis() - sessionStart.get()));
+				() -> NexoStatsFormat.clock((System.nanoTime() - sessionStart.get()) / 1_000_000L));
 		NexoStatsRegistry.register("deaths", Component.translatable("nexomod.stats.deaths"),
 				() -> String.valueOf(deaths.get()));
 		NexoStatsRegistry.register("blocks", Component.translatable("nexomod.stats.blocks"),
 				() -> String.valueOf(blocksBroken.get()));
+		NexoStatsRegistry.register("lifetimePlay", Component.translatable("nexomod.stats.lifetime.play"),
+				() -> NexoStatsFormat.playTime(lifetimeTotals().playSeconds()));
+		NexoStatsRegistry.register("lifetimeSessions", Component.translatable("nexomod.stats.lifetime.sessions"),
+				() -> NexoStatsFormat.count(lifetimeTotals().sessions()));
+		NexoStatsRegistry.register("lifetimeDeaths", Component.translatable("nexomod.stats.lifetime.deaths"),
+				() -> NexoStatsFormat.count(lifetimeTotals().deaths()));
+		NexoStatsRegistry.register("lifetimeBlocks", Component.translatable("nexomod.stats.lifetime.blocks"),
+				() -> NexoStatsFormat.count(lifetimeTotals().blocks()));
 		NexoStatsRegistry.register("movement", Component.translatable("nexomod.stats.movement"),
 				NexoStatsHud::movementText);
 		// Runs through the same obfuscator F3 does, so this line agrees with the
@@ -393,14 +435,62 @@ public final class NexoStatsHud implements HudElement {
 		return Component.translatable("nexomod.stats.movement.standing").getString();
 	}
 
-	private static String durationText(long millis) {
-		long totalSeconds = Math.max(0, millis / 1000);
-		long hours = totalSeconds / 3600;
-		long minutes = (totalSeconds % 3600) / 60;
-		long seconds = totalSeconds % 60;
-		return hours > 0
-				? String.format("%d:%02d:%02d", hours, minutes, seconds)
-				: String.format("%d:%02d", minutes, seconds);
+	/** The signed-in account's profile UUID, or null before there is one. */
+	private static String currentAccount() {
+		var user = Minecraft.getInstance().getUser();
+		return user == null ? null : user.getProfileId().toString();
+	}
+
+	private static synchronized NexoLifetimeStats lifetime() {
+		if (lifetimeStore == null) {
+			// The shared data dir, not the instance's config: totals follow the player across instances,
+			// and a config file would ride along (with its UUIDs) into an exported .mrpack.
+			lifetimeStore = new NexoLifetimeStats(NexoPaths.sharedDataDir().resolve("nexomod-stats-lifetime.json"));
+			// Earlier builds kept it in the instance config; fold that in once and remove it.
+			lifetimeStore.migrateFrom(FabricLoader.getInstance().getConfigDir().resolve("nexomod-stats-lifetime.json"));
+		}
+		return lifetimeStore;
+	}
+
+	/** What this session has added since it last wrote to the lifetime store. */
+	private static NexoLifetimeStats.Totals unflushed() {
+		long seconds = (System.nanoTime() - sessionStart.get()) / 1_000_000_000L;
+		return new NexoLifetimeStats.Totals(seconds - flushedSeconds, sessionCounted ? 0 : 1,
+				deaths.get() - flushedDeaths, blocksBroken.get() - flushedBlocks);
+	}
+
+	/**
+	 * Folds the open session into the lifetime store. Safe to call repeatedly: only the part not yet
+	 * written is added, and a call with no open session does nothing.
+	 */
+	private static synchronized void flushSession() {
+		String owner = sessionOwner;
+		if (owner == null) {
+			return;
+		}
+		NexoLifetimeStats.Totals delta = unflushed();
+		lifetime().add(owner, delta);
+		flushedSeconds += delta.playSeconds();
+		flushedDeaths += (int) delta.deaths();
+		flushedBlocks += (int) delta.blocks();
+		sessionCounted = true;
+	}
+
+	/** This account's lifetime totals: everything written so far plus the live session. */
+	public static synchronized NexoLifetimeStats.Totals lifetimeTotals() {
+		String account = currentAccount();
+		if (account == null) {
+			return NexoLifetimeStats.Totals.ZERO;
+		}
+		NexoLifetimeStats.Totals stored = lifetime().totals(account);
+		return account.equals(sessionOwner) ? stored.plus(unflushed()) : stored;
+	}
+
+	/** This session so far, for the Stats screen. */
+	public static NexoLifetimeStats.Totals sessionTotals() {
+		return sessionOwner == null ? NexoLifetimeStats.Totals.ZERO
+				: new NexoLifetimeStats.Totals((System.nanoTime() - sessionStart.get()) / 1_000_000_000L, 1,
+						deaths.get(), blocksBroken.get());
 	}
 
 	/** Where this element draws right now — shared by rendering and the layout editor. */

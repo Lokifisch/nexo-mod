@@ -44,6 +44,7 @@ public class NexoSettingsScreen extends Screen {
 		// The menu key is a normal vanilla keybind (Controls > Miscellaneous); this just opens that screen.
 		helper.addChild(openScreenButton(Component.translatable("nexomod.settings.menuKey", dev.nexoclient.nexomod.hud.NexoQolMenu.toggleKeyName()),
 				() -> new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)));
+		helper.addChild(openScreenButton(Component.translatable("nexomod.setup.open"), () -> new NexoSetupWizardScreen(this)));
 		helper.addChild(openScreenButton(Component.translatable("nexomod.settings.positionObscuring"), () -> new NexoPositionObscuringScreen(this)));
 		helper.addChild(openScreenButton(Component.translatable("nexomod.settings.chat"), () -> new NexoChatScreen(this)));
 		helper.addChild(openScreenButton(Component.translatable("nexomod.settings.servers"), () -> new NexoQuickServerScreen(this)));
@@ -70,9 +71,11 @@ public class NexoSettingsScreen extends Screen {
 				.withTooltip(value -> Tooltip.create(Component.translatable("nexomod.settings.badgeSync.tooltip")))
 				.create(0, 0, 150, 20, Component.translatable("nexomod.settings.badgeSync"),
 						(button, value) -> NexoConfig.get().setBadgeSyncEnabled(value)));
-		helper.addChild(CycleButton.onOffBuilder(NexoConfig.get().nexoCapesEnabled())
-				.withTooltip(value -> Tooltip.create(Component.literal("Show the custom capes other Nexo players chose in the launcher. While you are in a world, this downloads the public list of who wears what every few minutes (and once at launch if the launcher hasn't told the game which cape is yours). It never says whom you are playing with, but the service can see that your address asked.")))
-				.create(0, 0, 150, 20, Component.literal("Nexo capes"), (button, value) -> NexoConfig.get().setNexoCapesEnabled(value)));
+		helper.addChild(CycleButton.<NexoConfig.CapeVisibility>builder(NexoSettingsScreen::capeVisibilityLabel, NexoConfig.get().capeVisibility())
+				.withValues(NexoConfig.CapeVisibility.values())
+				.withTooltip(value -> Tooltip.create(Component.translatable("nexomod.settings.capeVisibility.tooltip")))
+				.create(0, 0, 150, 20, Component.translatable("nexomod.settings.capeVisibility"),
+						(button, value) -> NexoConfig.get().setCapeVisibility(value)));
 		helper.addChild(CycleButton.<Integer>builder(level -> Component.literal(NexoConfig.CAPE_PHYSICS[level]), NexoConfig.get().capePhysics())
 				.withValues(0, 1, 2)
 				.withTooltip(value -> Tooltip.create(Component.literal("Capes move with real momentum: they lift when you run and flip upside down in a fast fall. Calm is gentle; Lively swings and flutters more; Off is vanilla's stiff cape.")))
@@ -111,6 +114,25 @@ public class NexoSettingsScreen extends Screen {
 	@Override
 	public void onClose() {
 		minecraft.gui.setScreen(lastScreen);
+	}
+
+	private static Component capeVisibilityLabel(NexoConfig.CapeVisibility visibility) {
+		return Component.translatable(switch (visibility) {
+			case EVERYONE -> "nexomod.settings.capeVisibility.everyone";
+			case NO_ONE -> "nexomod.settings.capeVisibility.noOne";
+		});
+	}
+
+	/** What the QoL menu's search can find on this screen — see {@link NexoSettingsIndex}. */
+	static void indexSettings() {
+		Component where = TITLE;
+		java.util.function.Function<Screen, Screen> open = NexoSettingsScreen::new;
+		for (String key : new String[] {"nexomod.setup.open", "nexomod.settings.discordRpc", "nexomod.settings.badgeSync", "nexomod.settings.capeVisibility"}) {
+			NexoSettingsIndex.register(Component.translatable(key), where, open);
+		}
+		// Still plain English on the screen itself, so the same here.
+		NexoSettingsIndex.register(Component.literal("Cape physics"), where, open);
+		NexoSettingsIndex.register(Component.literal("/whois opens in"), where, open);
 	}
 
 	private Button openScreenButton(Component message, Supplier<Screen> screen) {

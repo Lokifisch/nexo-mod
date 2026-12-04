@@ -101,6 +101,11 @@ repositories {
 	maven { url 'https://maven.is-quite.gay/' }
 	// Hosts discord-game-sdk4j (see dev.nexoclient.nexomod.discord), which isn't published to Maven Central.
 	maven { url 'https://jitpack.io' }
+	// Simple Voice Chat's add-on API (see dev.nexoclient.nexomod.voice). Compile only.
+	maven {
+		url 'https://maven.maxhenkel.de/repository/public'
+		content { includeGroup 'de.maxhenkel.voicechat' }
+	}
 	// Hosts Player Animation Library (see dev.nexoclient.nexomod.emotes), MIT.
 	// Only these groups may come from it: what it serves ships inside both jars.
 	maven {
@@ -114,7 +119,15 @@ repositories {
 }
 
 dependencies {
+	// Never bundled: Simple Voice Chat provides it at runtime, and only it loads our plugin.
+	compileOnly "de.maxhenkel.voicechat:voicechat-api:2.6.0"
 	// Plays emotes on player models without fighting other mods over them.
+	// WebP decoding for the mod store's icons (BSD-3-Clause), nested in both jars.
+	["imageio:imageio-webp", "imageio:imageio-core", "imageio:imageio-metadata",
+	 "common:common-lang", "common:common-io", "common:common-image"].each {
+		include(implementation("com.twelvemonkeys.${it}:3.12.0") { transitive = false })
+	}
+
 	include(implementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:${project.pal_version}"))
 	// Its loader-independent half: a separate artifact the Fabric jar does not nest.
 	include(implementation("com.zigythebird.playeranim:PlayerAnimationLibCore:${project.pal_version}"))

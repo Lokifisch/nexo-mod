@@ -21,4 +21,7 @@ public interface AbstractContainerScreenAccessor {
 
 	@Accessor("imageWidth")
 	int nexomod$getImageWidth();
+
+	@Accessor("hoveredSlot")
+	net.minecraft.world.inventory.Slot nexomod$getHoveredSlot();
 }

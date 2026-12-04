@@ -21,6 +21,7 @@ import net.minecraft.world.phys.EntityHitResult;
 
 import dev.nexoclient.nexomod.NexoMod;
 import dev.nexoclient.nexomod.hud.NexoHudVisibility;
+import dev.nexoclient.nexomod.hud.NexoHudSlots;
 import dev.nexoclient.nexomod.screen.NexoConfig;
 import dev.nexoclient.nexomod.tactical.aim.NexoAimAssist;
 import dev.nexoclient.nexomod.tactical.freecam.NexoFreecam;
@@ -66,7 +67,11 @@ public final class NexoTriggerBot {
 		// START, not END: vanilla consumes the click later in the same tick, so the swing
 		// lands against the target that was just checked rather than one tick later.
 		ClientTickEvents.START_CLIENT_TICK.register(NexoTriggerBot::tick);
-		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, RANGE_ID, NexoTriggerBot::drawRange);
+		NexoHudSlots.Slot range = NexoHudSlots.register("RANGE_MARKS", Component.literal("Range Marks"), 24, 24,
+				NexoHudSlots.anchor((gw, gh, w, h) -> gw / 2 - 12, (gw, gh, w, h) -> gh / 2 - 12),
+				() -> NexoConfig.get().rangeIndicatorEnabled());
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, RANGE_ID,
+				NexoHudSlots.wrap(range, NexoTriggerBot::drawRange));
 	}
 
 	private static LivingEntity looked(Minecraft client) {

@@ -47,7 +47,7 @@ public abstract class NeonMenuBackgroundMixin {
 	@Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
 	private void nexomod$neonBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		Screen self = (Screen) (Object) this;
-		if (!NexoHudVisibility.nexoSkinActive() || nexomod$keepsVanillaBackground(self)
+		if (!NexoHudVisibility.skinActiveFor(self) || nexomod$keepsVanillaBackground(self)
 				|| Minecraft.getInstance().level != null) {
 			return;
 		}
@@ -62,7 +62,7 @@ public abstract class NeonMenuBackgroundMixin {
 	@Inject(method = "extractBackground", at = @At("TAIL"))
 	private void nexomod$seeThroughBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		Screen self = (Screen) (Object) this;
-		if (NexoHudVisibility.nexoSkinActive() && Minecraft.getInstance().level != null
+		if (NexoHudVisibility.skinActiveFor(self) && Minecraft.getInstance().level != null
 				&& !self.isInGameUi() && !nexomod$keepsVanillaBackground(self)) {
 			NexoBackground.drawSeeThrough(graphics, self.width, self.height);
 		}
@@ -71,7 +71,7 @@ public abstract class NeonMenuBackgroundMixin {
 	@Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
 	private void nexomod$neonPanorama(GuiGraphicsExtractor graphics, float partialTick, CallbackInfo ci) {
 		Screen self = (Screen) (Object) this;
-		if (!NexoHudVisibility.nexoSkinActive() || nexomod$keepsVanillaBackground(self)) {
+		if (!NexoHudVisibility.skinActiveFor(self) || nexomod$keepsVanillaBackground(self)) {
 			return;
 		}
 		NexoBackground.draw(graphics, self.width, self.height);

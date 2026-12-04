@@ -27,7 +27,7 @@ import dev.nexoclient.nexomod.screen.NexoRowRenderer;
 public abstract class NeonButtonMixin {
 	@Inject(method = "extractDefaultSprite", at = @At("HEAD"), cancellable = true)
 	private void nexomod$neonSprite(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		if (!NexoHudVisibility.nexoSkinActive()) {
+		if (!NexoHudVisibility.skinActiveNow()) {
 			return;
 		}
 		AbstractButton self = (AbstractButton) (Object) this;

@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 
 import dev.nexoclient.nexomod.NexoMod;
 import dev.nexoclient.nexomod.hud.NexoHudVisibility;
+import dev.nexoclient.nexomod.hud.NexoHudSlots;
 import dev.nexoclient.nexomod.screen.NexoConfig;
 
 /**
@@ -55,7 +56,12 @@ public final class NexoSoundRadarHud implements HudElement {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, ID, new NexoSoundRadarHud());
+		// The ring is centred on the crosshair; the box is the ring plus its labels.
+		NexoHudSlots.Slot ring = NexoHudSlots.register("SOUND_RADAR", Component.literal("Sound Radar"), 140, 140,
+				NexoHudSlots.anchor((gw, gh, w, h) -> gw / 2 - 70, (gw, gh, w, h) -> gh / 2 - 70),
+				() -> NexoConfig.get().tacticalEnabled());
+		HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, ID,
+				NexoHudSlots.wrap(ring, new NexoSoundRadarHud()));
 	}
 
 	@Override

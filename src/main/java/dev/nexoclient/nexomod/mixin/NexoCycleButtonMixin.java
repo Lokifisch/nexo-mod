@@ -49,7 +49,7 @@ public abstract class NexoCycleButtonMixin<T> {
 					target = "Lnet/minecraft/client/gui/components/CycleButton;extractDefaultLabel(Lnet/minecraft/client/gui/ActiveTextCollector;)V"))
 	private void nexomod$row(CycleButton<T> self, ActiveTextCollector text, Operation<Void> original,
 			@Local(argsOnly = true) GuiGraphicsExtractor graphics) {
-		if (!NexoHudVisibility.nexoSkinActive() || displayState != CycleButton.DisplayState.NAME_AND_VALUE
+		if (!NexoHudVisibility.skinActiveNow() || displayState != CycleButton.DisplayState.NAME_AND_VALUE
 				|| self.getWidth() < NexoRowRenderer.MIN_ROW_WIDTH) {
 			original.call(self, text);
 			return;

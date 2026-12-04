@@ -7,7 +7,7 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -41,7 +41,13 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class NexoHudLayout {
 	private static final Logger LOGGER = LoggerFactory.getLogger("nexomod/hudlayout");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Type MAP_TYPE = new TypeToken<Map<Element, Position>>() {
+	/**
+	 * Keyed by name, not by {@link Element}: the Tactical jar's HUD pieces are
+	 * registered as {@link NexoHudSlots} under string keys, and an enum here would
+	 * have to name them in the Legit jar. The file is unchanged: Gson wrote enum
+	 * keys as their names, which is exactly what these keys are.
+	 */
+	private static final Type MAP_TYPE = new TypeToken<Map<String, Position>>() {
 	}.getType();
 	private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("nexomod-hud-layout.json");
 
@@ -55,7 +61,9 @@ public final class NexoHudLayout {
 		 * Their stored position is still an absolute screen position like every
 		 * other entry here; the offset is derived from it at draw time.
 		 */
-		VANILLA_ACTIONBAR, VANILLA_POTIONS, VANILLA_SCOREBOARD, VANILLA_BOSS_BAR
+		VANILLA_ACTIONBAR, VANILLA_POTIONS, VANILLA_SCOREBOARD, VANILLA_BOSS_BAR,
+		VANILLA_HOTBAR, VANILLA_HEALTH, VANILLA_FOOD, VANILLA_AIR, VANILLA_ARMOR, VANILLA_XP_BAR, VANILLA_XP_LEVEL,
+		VANILLA_HELD_ITEM, VANILLA_TITLE, VANILLA_SUBTITLES, VANILLA_PLAYER_LIST
 	}
 
 	/** Top-left pixel position plus a size multiplier, applied to the element's own nominal size. */
@@ -76,9 +84,9 @@ public final class NexoHudLayout {
 
 	private static NexoHudLayout instance;
 
-	private final Map<Element, Position> overrides;
+	private final Map<String, Position> overrides;
 
-	private NexoHudLayout(Map<Element, Position> overrides) {
+	private NexoHudLayout(Map<String, Position> overrides) {
 		this.overrides = overrides;
 	}
 
@@ -91,7 +99,12 @@ public final class NexoHudLayout {
 
 	/** The stored override for `element`, or null if it still uses its own default layout. */
 	public Position get(Element element) {
-		return overrides.get(element);
+		return overrides.get(element.name());
+	}
+
+	/** Same, for a {@link NexoHudSlots} key. */
+	public Position get(String key) {
+		return overrides.get(key);
 	}
 
 	/**
@@ -102,29 +115,52 @@ public final class NexoHudLayout {
 	 * the drag. Call {@link #save()} once the gesture ends.
 	 */
 	public void set(Element element, Position position) {
-		overrides.put(element, position);
+		overrides.put(element.name(), position);
+	}
+
+	public void set(String key, Position position) {
+		overrides.put(key, position);
 	}
 
 	public void reset(Element element) {
-		if (overrides.remove(element) != null) {
+		if (overrides.remove(element.name()) != null) {
 			save();
 		}
 	}
 
 	public void resetAll() {
-		if (!overrides.isEmpty()) {
-			overrides.clear();
+		// Only what this build can edit: the file also holds the other edition's
+		// keys, and "reset" in one jar must not erase the other jar's layout.
+		boolean changed = overrides.keySet().removeIf(NexoHudLayout::knownHere);
+		if (changed) {
 			save();
 		}
+	}
+
+	private static boolean knownHere(String key) {
+		for (Element element : Element.values()) {
+			if (element.name().equals(key)) {
+				return true;
+			}
+		}
+		for (NexoHudSlots.Slot slot : NexoHudSlots.all()) {
+			if (slot.key().equals(key)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Persists whatever {@link #set} has changed since the last save. */
 	public void save() {
 		try {
 			Files.createDirectories(PATH.getParent());
-			try (Writer writer = Files.newBufferedWriter(PATH, StandardCharsets.UTF_8)) {
+			// Beside the file and moved over it: a crash mid-write can't truncate the whole layout.
+			Path temp = PATH.resolveSibling(PATH.getFileName() + ".tmp");
+			try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
 				GSON.toJson(overrides, MAP_TYPE, writer);
 			}
+			Files.move(temp, PATH, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
 			LOGGER.warn("Failed to save {}", PATH, e);
 		}
@@ -132,25 +168,26 @@ public final class NexoHudLayout {
 
 	private static NexoHudLayout load() {
 		if (!Files.exists(PATH)) {
-			return new NexoHudLayout(new EnumMap<>(Element.class));
+			return new NexoHudLayout(new HashMap<>());
 		}
 		try (Reader reader = Files.newBufferedReader(PATH, StandardCharsets.UTF_8)) {
-			Map<Element, Position> loaded = GSON.fromJson(reader, MAP_TYPE);
-			Map<Element, Position> clean = new EnumMap<>(Element.class);
+			Map<String, Position> loaded = GSON.fromJson(reader, MAP_TYPE);
+			Map<String, Position> clean = new HashMap<>();
 			if (loaded != null) {
-				// An element this build doesn't know (a file from a newer one) comes
-				// back as a null key; a hand-edited scale can be anything.
-				loaded.forEach((element, position) -> {
-					if (element != null && position != null) {
+				// A key this build doesn't know (the other edition's, or a newer
+				// build's) is kept, so switching jars doesn't erase its layout; a
+				// hand-edited scale can be anything.
+				loaded.forEach((key, position) -> {
+					if (key != null && position != null) {
 						position.scale = Float.isFinite(position.scale) ? Math.clamp(position.scale, 0.5f, 3f) : 1f;
-						clean.put(element, position);
+						clean.put(key, position);
 					}
 				});
 			}
 			return new NexoHudLayout(clean);
 		} catch (IOException | RuntimeException e) {
 			LOGGER.warn("Failed to read {}, starting with default HUD layout", PATH, e);
-			return new NexoHudLayout(new EnumMap<>(Element.class));
+			return new NexoHudLayout(new HashMap<>());
 		}
 	}
 }

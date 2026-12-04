@@ -23,6 +23,7 @@ import net.minecraft.world.item.Items;
 import dev.nexoclient.nexomod.NexoMod;
 import dev.nexoclient.nexomod.hud.NexoComboCounter;
 import dev.nexoclient.nexomod.hud.NexoHudVisibility;
+import dev.nexoclient.nexomod.hud.NexoHudSlots;
 import dev.nexoclient.nexomod.screen.NexoConfig;
 
 /**
@@ -56,7 +57,12 @@ public final class NexoCombatAssist {
 
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(NexoCombatAssist::tick);
-		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, CRIT_ID, NexoCombatAssist::drawCrit);
+		// The two green marks sit beside the crosshair; the slot lets them be dragged elsewhere.
+		NexoHudSlots.Slot crit = NexoHudSlots.register("CRIT_MARKS", Component.literal("Crit Marks"), 24, 12,
+				NexoHudSlots.anchor((gw, gh, w, h) -> gw / 2 - 12, (gw, gh, w, h) -> gh / 2 - 6),
+				() -> NexoConfig.get().critIndicatorEnabled());
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, CRIT_ID,
+				NexoHudSlots.wrap(crit, NexoCombatAssist::drawCrit));
 	}
 
 	private static void tick(Minecraft client) {

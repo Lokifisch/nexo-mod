@@ -97,6 +97,12 @@ public final class NexoModules {
 				() -> config.setAutoReconnectEnabled(!config.autoReconnectEnabled()), null, null));
 		list.add(main("nexomod.qol.stackCount", "nexomod.qol.stackCount.description", config::stackCountEnabled,
 				() -> config.setStackCountEnabled(!config.stackCountEnabled()), null, null));
+		list.add(main("nexomod.qol.replay", "nexomod.qol.replay.description", config::replayEnabled,
+				() -> config.setReplayEnabled(!config.replayEnabled()), null, null));
+		list.add(main("nexomod.qol.waypoints", "nexomod.qol.waypoints.description", config::waypointsEnabled,
+				() -> config.setWaypointsEnabled(!config.waypointsEnabled()), null, null));
+		list.add(main("nexomod.qol.shulkerPreview", "nexomod.qol.shulkerPreview.description", config::shulkerPreviewEnabled,
+				() -> config.setShulkerPreviewEnabled(!config.shulkerPreviewEnabled()), null, null));
 		list.add(main("nexomod.qol.containerSearch", "nexomod.qol.containerSearch.description", config::containerSearchEnabled,
 				() -> config.setContainerSearchEnabled(!config.containerSearchEnabled()), null, null));
 		list.add(main("nexomod.qol.actionbarLog", "nexomod.qol.actionbarLog.description", config::actionbarLogEnabled,

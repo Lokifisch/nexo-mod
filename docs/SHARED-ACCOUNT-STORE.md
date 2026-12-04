@@ -4,8 +4,8 @@ Specification for one **global** account store, written and read by both
 Nexo Mod (Java) and Nexo Client (Rust), so signing in anywhere makes the
 account available everywhere: the launcher, and every instance.
 
-Nothing here is implemented yet on the Client side, and the Mod still writes
-per-instance. This document exists because the format has to be reproduced
+Both sides implement this now (`AccountStore.java`, `nexo-core/src/shared_store.rs`).
+This document exists because the format has to be reproduced
 byte-for-byte across two languages, and "silently fails to decrypt" is the
 failure mode when it isn't.
 

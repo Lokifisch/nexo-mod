@@ -150,12 +150,104 @@ public final class NexoDevTour {
 			STEPS.clear();
 			STEPS.add(new Step("capetab", () -> dev.nexoclient.nexomod.screen.NexoWardrobeScreen.capes(null)));
 		}
+		// NEXOMOD_DEV_TOUR=settings: the lifetime stats screen, the Appearance rows (per-screen look), and the menu's
+		// search finding both modules and individual settings.
+		if ("settings".equals(mode)) {
+			STEPS.clear();
+			STEPS.add(new Step("stats", () -> new dev.nexoclient.nexomod.screen.NexoStatsScreen(null)));
+			STEPS.add(new Step("appearance", () -> new dev.nexoclient.nexomod.screen.NexoAppearanceScreen(null)));
+			STEPS.add(new Step("search-cape", () -> searching("cape")));
+			STEPS.add(new Step("search-look", () -> searching("look")));
+		}
+		// NEXOMOD_DEV_TOUR=onboarding: the setup wizard's four steps, the preset buttons (a preset, then
+		// Custom after an edit) and the screenshot manager with its viewer and info editor, over sample pictures.
+		if ("onboarding".equals(mode)) {
+			STEPS.clear();
+			for (int step = 0; step < dev.nexoclient.nexomod.screen.NexoSetupWizardScreen.STEP_COUNT; step++) {
+				int shown = step;
+				STEPS.add(new Step("setup-" + shown, () -> new dev.nexoclient.nexomod.screen.NexoSetupWizardScreen(null, shown)));
+			}
+			var config = NexoConfig.get();
+			STEPS.add(new Step("crosshair-preset", () -> {
+				config.setCrosshairEnabled(true);
+				config.applyCrosshairPreset(0);
+				return new dev.nexoclient.nexomod.screen.NexoCrosshairConfigScreen(new NexoQolOverlayScreen());
+			}));
+			STEPS.add(new Step("crosshair-custom", () -> {
+				config.setCrosshairSize(config.crosshairSize() + 3);
+				return new dev.nexoclient.nexomod.screen.NexoCrosshairConfigScreen(new NexoQolOverlayScreen());
+			}));
+			STEPS.add(new Step("armor-hud-preset", () -> {
+				config.applyArmorHudPreset(2);
+				return new NexoArmorHudConfigScreen(new NexoQolOverlayScreen());
+			}));
+			STEPS.add(new Step("shots", () -> sampleShots(0)));
+			STEPS.add(new Step("shots-view", () -> sampleShots(1)));
+			STEPS.add(new Step("shots-info", () -> sampleShots(2)));
+		}
 		if (mode.startsWith("stay:")) {
 			stay = true;
 			STEPS.removeIf(step -> !step.name().equals(mode.substring(5)));
 		}
 		NexoMod.LOGGER.info("dev tour: {} screens queued", STEPS.size());
 		ClientTickEvents.END_CLIENT_TICK.register(NexoDevTour::tick);
+	}
+
+	/**
+	 * The screenshot manager over a folder of generated pictures (gradients, a few sizes) in
+	 * {@code tour-shots/}, with notes on two of them. {@code open}: 0 the manager, 1 its viewer, 2 the info editor.
+	 */
+	private static Screen sampleShots(int open) {
+		java.nio.file.Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("tour-shots");
+		try {
+			java.nio.file.Files.createDirectories(dir);
+			String[] names = {"2026-11-27_18.02.11", "2026-11-27_21.45.03", "2026-11-28_09.12.40", "2026-11-28_09.13.02",
+					"2026-11-28_10.30.55", "2026-11-28_10.31.20", "2026-11-28_11.00.00_1", "2026-11-28_11.58.31"};
+			for (int i = 0; i < names.length; i++) {
+				java.nio.file.Path file = dir.resolve(names[i] + ".png");
+				if (java.nio.file.Files.exists(file)) {
+					continue;
+				}
+				int w = i % 3 == 0 ? 1280 : 640;
+				int h = i % 3 == 0 ? 720 : 360;
+				try (com.mojang.blaze3d.platform.NativeImage image = new com.mojang.blaze3d.platform.NativeImage(w, h, false)) {
+					for (int y = 0; y < h; y++) {
+						for (int x = 0; x < w; x++) {
+							int r = (x * 255 / w + i * 40) & 255;
+							int g = (y * 255 / h) & 255;
+							int b = ((x + y) * 255 / (w + h) + i * 25) & 255;
+							// ABGR, opaque.
+							image.setPixelABGR(x, y, 0xFF000000 | b << 16 | g << 8 | r);
+						}
+					}
+					image.writeToFile(file);
+				}
+			}
+		} catch (java.io.IOException e) {
+			NexoMod.LOGGER.error("dev tour: could not write sample screenshots", e);
+		}
+		var meta = new NexoScreenshotMeta(dir.resolve("notes.json"));
+		meta.set("2026-11-28_09.12.40.png", NexoScreenshotMeta.info("Base build", "build, nether, wip", "Roof still missing over the farm"));
+		meta.set("2026-11-27_21.45.03.png", NexoScreenshotMeta.info("PvP", "funny", ""));
+		var screen = new dev.nexoclient.nexomod.screen.NexoScreenshotManagerScreen(null, dir, meta);
+		return switch (open) {
+			case 1 -> screen.viewScreenFor(2);
+			case 2 -> screen.infoScreenFor(2);
+			default -> screen;
+		};
+	}
+
+	/** The QoL menu with {@code text} already typed into its search box. */
+	private static Screen searching(String text) {
+		var screen = new NexoQolOverlayScreen();
+		try {
+			var field = NexoQolOverlayScreen.class.getDeclaredField("query");
+			field.setAccessible(true);
+			field.set(screen, text);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+		return screen;
 	}
 
 	/** The Emotes tab with a few slots filled, the same reflection approach as the shop steps. */

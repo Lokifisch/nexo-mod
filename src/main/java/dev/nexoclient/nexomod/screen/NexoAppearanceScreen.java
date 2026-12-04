@@ -2,6 +2,7 @@ package dev.nexoclient.nexomod.screen;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -70,9 +71,72 @@ public class NexoAppearanceScreen extends NexoOptionScreen {
 				.withValues(NexoConfig.MatrixDensity.values())
 				.create(list.rowX(), 0, list.rowWidth(), list.rowHeight(), Component.translatable("nexomod.settings.matrixDensity"),
 						(button, value) -> config.setMatrixDensity(value)));
+
+		// Per screen: Custom Menus above is the master switch; these switch single screens back to vanilla.
+		list.addWidgetRow(new StringWidget(list.rowX(), 0, list.rowWidth(), list.rowHeight(),
+				Component.translatable("nexomod.settings.skin.heading").withStyle(style -> style.withColor(NexoStyle.ACCENT).withBold(true)),
+				Minecraft.getInstance().font));
+		for (CycleButton<Boolean> button : skinButtons(list.rowX(), list.rowWidth(), list.rowHeight())) {
+			list.addWidgetRow(button);
+		}
 	}
 
-	private static Component backgroundLabel(NexoConfig.BackgroundStyle style) {
+	/** One Nexo/Vanilla button per screen in {@link #SKIN_SCREENS}; also used by the setup wizard. */
+	static java.util.List<CycleButton<Boolean>> skinButtons(int x, int width, int height) {
+		NexoConfig config = NexoConfig.get();
+		java.util.List<CycleButton<Boolean>> buttons = new java.util.ArrayList<>();
+		for (SkinScreens screens : SKIN_SCREENS) {
+			CycleButton<Boolean> button = CycleButton.<Boolean>builder(nexo -> Component.translatable(nexo ? "nexomod.settings.skin.nexo" : "nexomod.settings.skin.vanilla"),
+							!config.skinOptedOut(screens.classNames()[0]))
+					.withValues(true, false)
+					.withTooltip(value -> net.minecraft.client.gui.components.Tooltip.create(Component.translatable("nexomod.settings.skin.tooltip")))
+					.create(x, 0, width, height, Component.translatable(screens.labelKey()),
+							(b, nexo) -> config.setSkinOptOut(java.util.List.of(screens.classNames()), !nexo));
+			button.active = config.customMenusEnabled();
+			buttons.add(button);
+		}
+		return buttons;
+	}
+
+	/**
+	 * Screens that can be switched back to vanilla on their own. Matched on the exact class, so each
+	 * entry names every class that is "that screen" to a player. Strings, not class literals: nothing
+	 * here may load a screen just to be listed.
+	 */
+	private record SkinScreens(String labelKey, String... classNames) {
+	}
+
+	private static final String SCREENS = "net.minecraft.client.gui.screens.";
+	private static final SkinScreens[] SKIN_SCREENS = {
+			new SkinScreens("nexomod.settings.skin.title", SCREENS + "TitleScreen"),
+			new SkinScreens("nexomod.settings.skin.pause", SCREENS + "PauseScreen"),
+			new SkinScreens("nexomod.settings.skin.multiplayer", SCREENS + "multiplayer.JoinMultiplayerScreen"),
+			new SkinScreens("nexomod.settings.skin.worlds", SCREENS + "worldselection.SelectWorldScreen",
+					SCREENS + "worldselection.CreateWorldScreen"),
+			new SkinScreens("nexomod.settings.skin.options", SCREENS + "options.OptionsScreen",
+					SCREENS + "options.VideoSettingsScreen", SCREENS + "options.SoundOptionsScreen",
+					SCREENS + "options.controls.ControlsScreen", SCREENS + "options.controls.KeyBindsScreen",
+					SCREENS + "options.MouseSettingsScreen", SCREENS + "options.ChatOptionsScreen",
+					SCREENS + "options.AccessibilityOptionsScreen", SCREENS + "options.LanguageSelectScreen",
+					SCREENS + "options.SkinCustomizationScreen", SCREENS + "options.FontOptionsScreen",
+					SCREENS + "options.OnlineOptionsScreen"),
+	};
+
+	/** What the QoL menu's search can find on this screen — see {@link NexoSettingsIndex}. */
+	static void indexSettings() {
+		Component where = Component.translatable("nexomod.settings.appearance.title");
+		java.util.function.Function<Screen, Screen> open = NexoAppearanceScreen::new;
+		for (String key : new String[] {"nexomod.settings.customMenus", "nexomod.settings.customFont", "nexomod.settings.smoothEdges",
+				"nexomod.settings.windowTitleServer", "nexomod.settings.titleNetwork", "nexomod.settings.launcherSync",
+				"nexomod.settings.theme", "nexomod.settings.background", "nexomod.settings.matrixColor", "nexomod.settings.matrixDensity"}) {
+			NexoSettingsIndex.register(Component.translatable(key), where, open);
+		}
+		for (SkinScreens screens : SKIN_SCREENS) {
+			NexoSettingsIndex.register(Component.translatable(screens.labelKey()), where, open);
+		}
+	}
+
+	static Component backgroundLabel(NexoConfig.BackgroundStyle style) {
 		String key = switch (style) {
 			case STARFIELD -> "nexomod.settings.background.starfield";
 			case MATRIX_RAIN -> "nexomod.settings.background.matrix";

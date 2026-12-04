@@ -58,15 +58,33 @@ public class NexoModuleCard extends AbstractButton {
 	private int clipTop = Integer.MIN_VALUE;
 	private int clipBottom = Integer.MAX_VALUE;
 
+	/** A search hit for one setting rather than a module: never lit, its bar reads OPEN, any click opens its screen. */
+	private final boolean link;
+
 	public NexoModuleCard(int width, int height, Component name, Component description, BooleanSupplier state,
 			Runnable onToggle, Runnable onConfigure, Component tag) {
+		this(width, height, name, description, state, onToggle, onConfigure, tag, false);
+	}
+
+	/** {@code where} is the screen the setting lives on, shown where a module shows its description. */
+	public static NexoModuleCard setting(int width, int height, Component name, Component where, Runnable open) {
+		return new NexoModuleCard(width, height, name, where, () -> false, open, null, null, true);
+	}
+
+	private NexoModuleCard(int width, int height, Component name, Component description, BooleanSupplier state,
+			Runnable onToggle, Runnable onConfigure, Component tag, boolean link) {
 		super(0, 0, width, height, name);
 		this.description = description;
 		this.state = state;
 		this.onToggle = onToggle;
 		this.onConfigure = onConfigure;
 		this.tag = tag;
+		this.link = link;
 		this.icon = NexoModuleIcons.forName(name);
+	}
+
+	private Component barText(boolean on) {
+		return Component.translatable(link ? "nexomod.qol.card.open" : on ? "nexomod.qol.card.enabled" : "nexomod.qol.card.disabled");
 	}
 
 	/** Set by the screen while a card it just filtered out fades away. */
@@ -251,8 +269,7 @@ public class NexoModuleCard extends AbstractButton {
 		int edge = on ? accent : (hot ? NexoStyle.mix(NexoStyle.CONTROL, accent, 0.6F) : NexoStyle.CONTROL);
 		smallBox(graphics, bx0, by0, bx1, by1, NexoStyle.fade(fill, a), NexoStyle.fade(edge, a * a));
 
-		Component label = Component.translatable(on ? "nexomod.qol.card.enabled" : "nexomod.qol.card.disabled")
-				.withStyle(style -> style.withBold(true));
+		Component label = barText(on).copy().withStyle(style -> style.withBold(true));
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.scale(SMALL, SMALL);
@@ -314,8 +331,6 @@ public class NexoModuleCard extends AbstractButton {
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput output) {
 		defaultButtonNarrationText(output);
-		output.add(NarratedElementType.HINT, Component.translatable(
-				state.getAsBoolean() ? "nexomod.qol.card.enabled" : "nexomod.qol.card.disabled")
-				.append(". ").append(description));
+		output.add(NarratedElementType.HINT, barText(state.getAsBoolean()).copy().append(". ").append(description));
 	}
 }
