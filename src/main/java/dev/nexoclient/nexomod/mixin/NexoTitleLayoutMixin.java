@@ -310,7 +310,19 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		pose.pushMatrix();
 		pose.translate(left, top);
 		pose.scale(3.5F, 3.5F);
-		graphics.text(font, Component.literal("NEXO"), 0, 0, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
+		Component wordmark = Component.literal("NEXO");
+		graphics.text(font, wordmark, 0, 0, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
+		// Edge smoothing, the idea NexoShapes uses for corners (partial-alpha pixels where coverage is partial):
+		// four faint copies half a physical pixel away blend the stair-stepped edge; the opaque centre copy keeps the fill solid.
+		float half = 0.5F / (Math.max(1, (int) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()) * 3.5F);
+		int soft = NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha * 0.22F);
+		float[][] taps = {{-half, 0}, {half, 0}, {0, -half}, {0, half}};
+		for (float[] t : taps) {
+			pose.pushMatrix();
+			pose.translate(t[0], t[1]);
+			graphics.text(font, wordmark, 0, 0, soft, false);
+			pose.popMatrix();
+		}
 		pose.popMatrix();
 
 		int underlineTop = top + 36;
