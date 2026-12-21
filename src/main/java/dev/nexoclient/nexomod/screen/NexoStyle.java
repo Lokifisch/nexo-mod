@@ -168,7 +168,11 @@ public final class NexoStyle {
 	 * constant that is already translucent stays proportionally so.
 	 */
 	public static int fade(int color, float factor) {
+//#if >=26.4
 		int alpha = (int) (((color >>> 24) & 0xFF) * Math.clamp(factor, 0F, 1F));
+//#else
+		int alpha = (int) (((color >>> 24) & 0xFF) * Mth.clamp(factor, 0F, 1F));
+//#endif
 		return (alpha << 24) | (color & 0xFFFFFF);
 	}
 
@@ -187,7 +191,11 @@ public final class NexoStyle {
 
 	/** The logo ramp at {@code t} (0..1) along it. */
 	public static int logoRamp(float t) {
+//#if >=26.4
 		float phase = Math.clamp(t, 0F, 1F) * (LOGO_RAMP.length - 1);
+//#else
+		float phase = Mth.clamp(t, 0F, 1F) * (LOGO_RAMP.length - 1);
+//#endif
 		int index = Math.min(LOGO_RAMP.length - 2, (int) phase);
 		return mix(LOGO_RAMP[index], LOGO_RAMP[index + 1], phase - index);
 	}

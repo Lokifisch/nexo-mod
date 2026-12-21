@@ -1,3 +1,4 @@
+//#only >=26.4
 package dev.nexoclient.nexomod.mixin;
 
 import java.util.function.Function;

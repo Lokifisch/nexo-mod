@@ -14,8 +14,10 @@ import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.core.BlockPos;
+//#if >=26.4
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.client.gui.components.debug.DebugGroups;
+//#endif
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -47,10 +49,15 @@ import net.minecraft.world.level.material.Fluids;
  * difficulty) only use the player's position as a lookup key and never print
  * X/Z, so they don't need replacing.
  */
+//#if >=26.4
 public final class ObfuscatedDebugEntries {
+//#else
+final class ObfuscatedDebugEntries {
+//#endif
 	private ObfuscatedDebugEntries() {
 	}
 
+//#if >=26.4
 	/**
 	 * Called from {@code DebugScreenEntriesMixin} for each entry vanilla registers at
 	 * bootstrap (26.4 made the entry list a frozen registry, so entries are swapped
@@ -64,6 +71,15 @@ public final class ObfuscatedDebugEntries {
 		if (key == DebugScreenEntries.LOOKING_AT_BLOCK_TAGS) return new ObscuredTargetedBlockTags();
 		if (key == DebugScreenEntries.LOOKING_AT_FLUID_TAGS) return new ObscuredTargetedFluidTags();
 		return vanilla;
+//#else
+	static void install() {
+		DebugScreenEntries.register(DebugScreenEntries.PLAYER_POSITION, new ObscuredPosition());
+		DebugScreenEntries.register(DebugScreenEntries.PLAYER_SECTION_POSITION, new ObscuredSectionPosition());
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_STATE, new ObscuredTargetedBlock());
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_STATE, new ObscuredTargetedFluid());
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_TAGS, new ObscuredTargetedBlockTags());
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_TAGS, new ObscuredTargetedFluidTags());
+//#endif
 	}
 
 	/** Port of {@link DebugEntryPosition} with the offset applied to X/Z everywhere. */
@@ -93,7 +109,11 @@ public final class ObfuscatedDebugEntries {
 			};
 			LongSet chunks = serverOrClientLevel instanceof ServerLevel serverLevel ? serverLevel.getForceLoadedChunks() : LongSets.EMPTY_SET;
 			displayer.addToGroup(
+//#if >=26.4
 					DebugGroups.POSITION,
+//#else
+					DebugEntryPosition.GROUP,
+//#endif
 					List.of(
 							String.format(Locale.ROOT, "XYZ: %.3f / %.5f / %.3f",
 									CoordObfuscator.obscureX(entity.getX()), entity.getY(), CoordObfuscator.obscureZ(entity.getZ())),
@@ -132,7 +152,11 @@ public final class ObfuscatedDebugEntries {
 			}
 			BlockPos feetPos = CoordObfuscator.obscure(entity.blockPosition());
 			displayer.addToGroup(
+//#if >=26.4
 					DebugGroups.POSITION,
+//#else
+					DebugEntryPosition.GROUP,
+//#endif
 					String.format(Locale.ROOT, "Section-relative: %02d %02d %02d", feetPos.getX() & 15, feetPos.getY() & 15, feetPos.getZ() & 15));
 		}
 
@@ -144,9 +168,17 @@ public final class ObfuscatedDebugEntries {
 
 	private static final class ObscuredTargetedBlock extends DebugEntryLookingAt.BlockStateInfo {
 		@Override
+//#if >=26.4
 		public void extractInfo(DebugScreenDisplayer displayer, List<String> result, Level level, BlockPos pos) {
+//#else
+		public void extractInfo(List<String> result, Level level, BlockPos pos) {
+//#endif
 			int headerIndex = result.size();
+//#if >=26.4
 			super.extractInfo(displayer, result, level, pos);
+//#else
+			super.extractInfo(result, level, pos);
+//#endif
 			obscureTargetHeader(result, headerIndex, pos);
 		}
 
@@ -158,9 +190,17 @@ public final class ObfuscatedDebugEntries {
 
 	private static final class ObscuredTargetedFluid extends DebugEntryLookingAt.FluidStateInfo {
 		@Override
+//#if >=26.4
 		public void extractInfo(DebugScreenDisplayer displayer, List<String> result, Level level, BlockPos pos) {
+//#else
+		public void extractInfo(List<String> result, Level level, BlockPos pos) {
+//#endif
 			int headerIndex = result.size();
+//#if >=26.4
 			super.extractInfo(displayer, result, level, pos);
+//#else
+			super.extractInfo(result, level, pos);
+//#endif
 			obscureTargetHeader(result, headerIndex, pos);
 		}
 

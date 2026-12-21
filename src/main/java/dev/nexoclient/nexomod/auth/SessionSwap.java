@@ -67,7 +67,11 @@ public final class SessionSwap {
 		// A fresh service is equivalent to the one built at launch (it's a stateless
 		// HTTP client factory keyed only by the access token passed to each call) —
 		// no need to capture the original instance via a constructor-wrapping mixin.
+//#if >=26.4
 		MinecraftServicesDiscoveryService discovery = MinecraftServicesDiscoveryService.create(mc.getProxy(), true, net.minecraft.SharedConstants.getCurrentVersion().id());
+//#else
+		MinecraftServicesDiscoveryService discovery = MinecraftServicesDiscoveryService.create(mc.getProxy(), true);
+//#endif
 		UserApiService userApiService = discovery.createUserApiService(user.getAccessToken());
 		accessor.nexomod$setUserApiService(userApiService);
 
@@ -99,7 +103,11 @@ public final class SessionSwap {
 		accessor.nexomod$setUserPropertiesFuture(properties);
 		accessor.nexomod$setProfileKeyPairManager(ProfileKeyPairManager.EMPTY_KEY_MANAGER);
 		Minecraft mc = Minecraft.getInstance();
+//#if >=26.4
 		rebuildSocial(mc, MinecraftServicesDiscoveryService.createOffline(mc.getProxy(), net.minecraft.SharedConstants.getCurrentVersion().id()), UserApiService.OFFLINE, user, properties);
+//#else
+		rebuildSocial(mc, MinecraftServicesDiscoveryService.createOffline(mc.getProxy()), UserApiService.OFFLINE, user, properties);
+//#endif
 
 		NexoMod.LOGGER.info("Offline session for {} has been applied", user.getName());
 	}

@@ -34,7 +34,11 @@ final class Installed {
 	private static final Set<String> FIXED = Set.of("nexomod", "nexomod-legit", "fabric-api");
 
 	record Mod(Path file, String id, String name, String version, boolean on, Set<String> depends, Set<String> breaks,
+//#if >=26.4
 			Set<String> provides, String environment) {
+//#else
+			Set<String> provides) {
+//#endif
 		boolean loaded() {
 			return FabricLoader.getInstance().isModLoaded(id);
 		}
@@ -66,9 +70,13 @@ final class Installed {
 						String id = json.get("id").getAsString();
 						mods.add(new Mod(file, id, Modrinth.plain(json.has("name") ? json.get("name").getAsString() : id),
 								Modrinth.plain(json.has("version") ? json.get("version").getAsString() : ""), on,
+//#if >=26.4
 								keys(json, "depends"), keys(json, "breaks"), strings(json, "provides"),
 								// Anything but a string must not cost the mod its row.
 								json.get("environment") instanceof com.google.gson.JsonPrimitive side ? side.getAsString() : "*"));
+//#else
+								keys(json, "depends"), keys(json, "breaks"), strings(json, "provides")));
+//#endif
 					}
 				} catch (IOException | RuntimeException unreadable) {
 					// Not a mod we can describe, so not one we offer to switch.

@@ -100,6 +100,7 @@ public final class NexoShulkerPreview {
 	}
 
 	/** The shulker's dye colour as ARGB; an undyed box gets vanilla's purple. */
+//#if >=26.4
 	/** Vanilla's dye texture colours; 26.4 no longer exposes them on {@code DyeColor}. */
 	private static int dyeRgb(net.minecraft.world.item.DyeColor c) {
 		return switch (c) {
@@ -110,9 +111,14 @@ public final class NexoShulkerPreview {
 		};
 	}
 
+//#endif
 	private static int borderColor(ItemStack stack) {
 		if (stack.getItem() instanceof BlockItem b && b.getBlock() instanceof ShulkerBoxBlock box && box.getColor() != null) {
+//#if >=26.4
 			return 0xFF000000 | dyeRgb(box.getColor());
+//#else
+			return 0xFF000000 | box.getColor().getTextureDiffuseColor();
+//#endif
 		}
 		return 0xFF956A9E;
 	}
@@ -141,9 +147,13 @@ public final class NexoShulkerPreview {
 				}
 				return !inPanel(click.x(), click.y()); // clicks on the grid must not reach the slots underneath
 			});
+//#if >=26.4
 			net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, graphics) -> {
 			final int mx = graphics.mouseX(), my = graphics.mouseY();
 			final float dt = graphics.partialTicks();
+//#else
+			net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, dt) -> {
+//#endif
 				lastMx = mx;
 				lastMy = my;
 				// Polled, not read from key events: 26.x key codes are SDL's, and another mod may eat the event.
@@ -152,8 +162,12 @@ public final class NexoShulkerPreview {
 					pinned = ItemStack.EMPTY;
 					armed = true;
 				} else if (pinned.isEmpty() && armed) {
+//#if >=26.4
 					var widget = ((dev.nexoclient.nexomod.mixin.AbstractContainerScreenAccessor) s).nexomod$getHoveredSlot();
 					var slot = widget == null ? null : widget.slot();
+//#else
+					var slot = ((dev.nexoclient.nexomod.mixin.AbstractContainerScreenAccessor) s).nexomod$getHoveredSlot();
+//#endif
 					if (slot != null && contentsOf(slot.getItem()).isPresent()) {
 						pinned = slot.getItem().copy();
 						pinX = Math.max(2, Math.min(mx + 8, s.width - PANEL_W - 2));

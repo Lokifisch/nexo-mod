@@ -437,7 +437,11 @@ public final class NexoDevTour {
 		for (var child : screen.children()) {
 			if (child instanceof net.minecraft.client.gui.components.Button button
 					&& button.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
+//#if >=26.4
 				button.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0, false));
+//#else
+				button.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+//#endif
 				return;
 			}
 		}

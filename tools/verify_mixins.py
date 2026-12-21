@@ -988,36 +988,39 @@ def load_config(path):
     return json.loads(strip_json_comments(path.read_text()))
 
 
-def find_minecraft_jar(root, explicit):
+def target_version(root, mc):
+    """The Minecraft version being checked: --mc, else versions/default."""
+    if mc:
+        return mc
+    default = root / "versions" / "default"
+    return default.read_text().strip() if default.exists() else None
+
+
+def find_minecraft_jar(root, explicit, version=None):
     if explicit:
         return Path(explicit)
-    version = None
-    props = root / "gradle.properties"
-    if props.exists():
-        m = re.search(r"^\s*minecraft_version\s*=\s*(\S+)", props.read_text(), re.MULTILINE)
-        if m:
-            version = m.group(1)
     cache = Path.home() / ".gradle" / "caches" / "fabric-loom"
     candidates = []
     if version:
         candidates.append(cache / version / "minecraft-merged.jar")
         candidates.append(cache / version / "minecraft-client.jar")
-    candidates.extend(sorted(cache.glob("*/minecraft-merged.jar"), reverse=True))
+    if not version:  # only guess when no target is known; a wrong version checks the wrong game
+        candidates.extend(sorted(cache.glob("*/minecraft-merged.jar"), reverse=True))
     for c in candidates:
         if c.exists():
             return c
     return None
 
 
-def gradle_classpath(root, refresh):
+def gradle_classpath(root, refresh, mc=None):
     """Read (and if needed regenerate) the library classpath dumped by the
     optional `mixinVerifyClasspath` Gradle task."""
-    cp_file = root / "build" / "mixin-verify-classpath.txt"
+    cp_file = root / "build" / f"mixin-verify-classpath-{mc}.txt"
     if refresh or not cp_file.exists():
         gradlew = root / "gradlew"
         if gradlew.exists():
             try:
-                subprocess.run([str(gradlew), "-q", "mixinVerifyClasspath"],
+                subprocess.run([str(gradlew), "-q", f"-Pmc={mc}", "mixinVerifyClasspath"],
                                cwd=str(root), check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                timeout=600)
@@ -1033,6 +1036,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
     ap.add_argument("--minecraft-jar", default=None)
+    ap.add_argument("--mc", default=None,
+                    help="Minecraft version the classes were built for (gradle -Pmc=...); default versions/default")
     ap.add_argument("--jar", action="append", default=[],
                     help="extra jar to resolve targets against (e.g. Sodium, Xaero)")
     ap.add_argument("--refresh-classpath", action="store_true",
@@ -1047,7 +1052,9 @@ def main():
     report = Report()
     index = ClassIndex()
 
-    mc_jar = find_minecraft_jar(root, args.minecraft_jar)
+    mc = target_version(root, args.mc)
+    print(f"Checking mixins built for Minecraft {mc}")
+    mc_jar = find_minecraft_jar(root, args.minecraft_jar, mc)
     if mc_jar is None or not mc_jar.exists():
         print("FATAL: could not find the Minecraft jar in the Loom cache "
               "(~/.gradle/caches/fabric-loom/<version>/minecraft-merged.jar). "
@@ -1065,7 +1072,7 @@ def main():
             index.add_jar(j)
 
     if not args.no_gradle:
-        for j in gradle_classpath(root, args.refresh_classpath):
+        for j in gradle_classpath(root, args.refresh_classpath, mc):
             index.add_jar(j)
 
     configs = [
@@ -1076,6 +1083,13 @@ def main():
     ]
 
     all_summaries = []
+    # Mixins that only exist for some Minecraft versions (versions/<mc>.properties).
+    excluded = set()
+    vfile = root / "versions" / f"{mc}.properties"
+    if vfile.exists():
+        m = re.search(r"^\s*mixins_exclude\s*=\s*(.*)$", vfile.read_text(), re.MULTILINE)
+        if m:
+            excluded = {n.strip() for n in m.group(1).split(",") if n.strip()}
     any_config = False
     for cfg_path, classes_dir in configs:
         if not cfg_path.exists():
@@ -1094,6 +1108,7 @@ def main():
         listed = []
         for key in ("mixins", "client", "server"):
             listed.extend(cfg.get(key, []))
+        listed = [n for n in listed if n not in excluded]
 
         pkg_dir = classes_dir / pkg
         on_disk = {p.stem for p in pkg_dir.glob("*.class") if "$" not in p.stem}

@@ -6,7 +6,11 @@ import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+//#if >=26.4
 import net.minecraft.client.gui.GuiPipeline;
+//#else
+import net.minecraft.client.renderer.RenderPipelines;
+//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -79,9 +83,13 @@ public class NexoWhoisScreen extends Screen {
 	}
 
 	@Override
+//#if >=26.4
 	public void extractRenderState(GuiGraphicsExtractor g) {
 		final int mouseX = g.mouseX(), mouseY = g.mouseY();
 		final float partialTick = g.partialTicks();
+//#else
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+//#endif
 		int x0 = panelX();
 		int x1 = x0 + panelW();
 		NexoPanelRenderer.draw(g, x0, 12, x1, height - 12);
@@ -116,9 +124,17 @@ public class NexoWhoisScreen extends Screen {
 		int skinsBottom = drawSkins(g, skinsX, y, x1 - PAD - skinsX);
 		g.disableScissor();
 		maxScroll = Math.max(0, Math.max(namesBottom, skinsBottom) + scroll - bottom + 6);
+//#if >=26.4
 		scroll = Math.clamp(scroll, 0, maxScroll);
+//#else
+		scroll = Mth.clamp(scroll, 0, maxScroll);
+//#endif
 
+//#if >=26.4
 		super.extractRenderState(g);
+//#else
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
+//#endif
 	}
 
 	private int drawNames(GuiGraphicsExtractor g, int x, int y) {
@@ -182,12 +198,20 @@ public class NexoWhoisScreen extends Screen {
 	}
 
 	private static void part(GuiGraphicsExtractor g, Identifier id, int x, int y, int s, int px, int py, int w, int h, int u, int v) {
+//#if >=26.4
 		g.blit(GuiPipeline.TEXTURED, id, x + px * s, y + py * s, (float) u, (float) v, w * s, h * s, w, h, 64, 64);
+//#else
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x + px * s, y + py * s, (float) u, (float) v, w * s, h * s, w, h, 64, 64);
+//#endif
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+//#if >=26.4
 		scroll = Math.clamp(scroll - (int) (scrollY * 18), 0, maxScroll);
+//#else
+		scroll = Mth.clamp(scroll - (int) (scrollY * 18), 0, maxScroll);
+//#endif
 		return true;
 	}
 

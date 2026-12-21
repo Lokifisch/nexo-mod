@@ -35,7 +35,11 @@ public abstract class NeonPauseScreenMixin extends Screen {
 	}
 
 	@Inject(method = "extractBackground", at = @At("TAIL"))
+//#if >=26.4
 	private void nexomod$seeThroughBackground(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+//#else
+	private void nexomod$seeThroughBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+//#endif
 		if (this.showPauseMenu && NexoHudVisibility.skinActiveFor(this)) {
 			NexoBackground.drawSeeThrough(graphics, this.width, this.height);
 		}

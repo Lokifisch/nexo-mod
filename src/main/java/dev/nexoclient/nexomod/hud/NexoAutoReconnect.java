@@ -55,9 +55,13 @@ public final class NexoAutoReconnect {
 		ClientTickEvents.END_CLIENT_TICK.register(NexoAutoReconnect::tick);
 		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
 			if (screen instanceof DisconnectedScreen) {
+//#if >=26.4
 				ScreenEvents.afterExtract(screen).register((s, graphics) -> {
 			final int mx = graphics.mouseX(), my = graphics.mouseY();
 			final float dt = graphics.partialTicks();
+//#else
+				ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, dt) -> {
+//#endif
 					if (active()) {
 						int seconds = (DELAY_TICKS - waited + 19) / 20;
 						graphics.centeredText(client.font, Component.translatable("nexomod.reconnect.countdown", seconds),

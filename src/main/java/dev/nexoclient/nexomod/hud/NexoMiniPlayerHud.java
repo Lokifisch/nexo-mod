@@ -75,8 +75,12 @@ public final class NexoMiniPlayerHud implements HudElement {
 	}
 
 	@Override
+//#if >=26.4
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		final DeltaTracker delta = graphics.deltaTracker();
+//#else
+	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+//#endif
 		if (NexoHudVisibility.hidden() || !NexoConfig.get().miniPlayerEnabled()) {
 			return;
 		}
@@ -127,7 +131,11 @@ public final class NexoMiniPlayerHud implements HudElement {
 		int barRadius = barHeight / 2;
 		NexoShapes.fillRounded(graphics, barX, barY, barX + barWidth, barY + barHeight, NexoStyle.PANEL_BG, barRadius);
 		if (track.lengthMicros() > 0 && barWidth > 0) {
+//#if >=26.4
 			float fraction = Math.clamp((float) track.positionMicros() / track.lengthMicros(), 0F, 1F);
+//#else
+			float fraction = Mth.clamp((float) track.positionMicros() / track.lengthMicros(), 0F, 1F);
+//#endif
 			int filled = Math.round(barWidth * fraction);
 			if (filled > 0) {
 				NexoShapes.fillRounded(graphics, barX, barY, barX + filled, barY + barHeight,

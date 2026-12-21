@@ -27,10 +27,25 @@ import dev.nexoclient.nexomod.screen.NexoRowRenderer;
  */
 @Mixin(CycleButton.class)
 public abstract class NexoCycleButtonMixin<T> {
+//#if <26.4
+	@Shadow
+	@Final
+	private Component name;
+
+//#endif
 	@Shadow
 	@Final
 	private CycleButton.DisplayState displayState;
 
+//#if <26.4
+	@Shadow
+	@Final
+	private Function<T, Component> valueStringifier;
+
+	@Shadow
+	public abstract T getValue();
+
+//#endif
 	@WrapOperation(
 			method = "extractContents",
 			at = @At(
@@ -43,13 +58,22 @@ public abstract class NexoCycleButtonMixin<T> {
 			original.call(self, text);
 			return;
 		}
+//#if >=26.4
 		AbstractCycleButtonAccessor<T> parts = (AbstractCycleButtonAccessor<T>) (Object) self;
 		T value = self.getValue();
 		Component label = parts.nexomod$valueStringifier().apply(value);
+//#else
+		T value = getValue();
+		Component label = valueStringifier.apply(value);
+//#endif
 		// A switch only when the value reads as vanilla's own ON/OFF: a boolean
 		// option with custom labels ("Shown"/"Hidden") keeps them, as a pill.
 		Object shown = value instanceof Boolean && NexoRowRenderer.isOnOff(label) ? value : label;
 		NexoRowRenderer.option(graphics, self.getX(), self.getY(), self.getX() + self.getWidth(),
+//#if >=26.4
 				self.getY() + self.getHeight(), parts.nexomod$name(), shown, label, self.active);
+//#else
+				self.getY() + self.getHeight(), name, shown, label, self.active);
+//#endif
 	}
 }

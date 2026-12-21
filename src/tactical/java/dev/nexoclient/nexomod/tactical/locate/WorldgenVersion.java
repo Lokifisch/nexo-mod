@@ -39,11 +39,19 @@ enum WorldgenVersion {
 	V1_21_4("1.21.4", false),
 	V26_1("26.1", true),
 	V26_2("26.2", true),
+//#if >=26.4
 	V26_3("26.3", true),
 	// ponytail: assumed to generate like 26.3; not checked against a real 26.4 world, correct if /locate drifts.
 	V26_4("26.4", true);
+//#else
+	V26_3("26.3", true);
+//#endif
 
+//#if >=26.4
 	static final WorldgenVersion LATEST = V26_4;
+//#else
+	static final WorldgenVersion LATEST = V26_3;
+//#endif
 
 	private final String label;
 	private final boolean supported;

@@ -23,9 +23,8 @@
 		"nexomod.mixins.json"${tactical_mixins}
 	],
 	"depends": {
-		"fabricloader": ">=0.19.5",
-		"minecraft": ">=26.4",
-		"player_animation_library": ">=1.3.0",
+		"fabricloader": "${loader_range}",
+		"minecraft": "${minecraft_range}"${pal_dependency},
 		"java": ">=25",
 		"fabric-api": "*"
 	},

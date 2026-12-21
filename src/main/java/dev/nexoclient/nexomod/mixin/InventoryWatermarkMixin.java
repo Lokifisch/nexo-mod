@@ -30,8 +30,13 @@ public abstract class InventoryWatermarkMixin {
 	// panel. A bare name selects both, and applying this instance handler to the
 	// static one throws InvalidInjectionException ("'static' modifier of handler
 	// method does not match target") the moment InventoryScreen is transformed.
+//#if >=26.4
 	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
 	private void nexomod$watermark(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+//#else
+	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At("TAIL"))
+	private void nexomod$watermark(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+//#endif
 		if (NexoHudVisibility.hidden()) {
 			return;
 		}

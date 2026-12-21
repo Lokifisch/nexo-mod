@@ -1,7 +1,50 @@
 # Porting to a new Minecraft version
 
-The tree targets the newest Minecraft. This file is the checklist; add a section
-for each bump so the next one starts from what actually broke.
+The tree targets the newest Minecraft (`versions/default`). One older version can be kept
+buildable beside it, for testing and backported fixes, with the layer below. Today: 26.3 and 26.4.
+
+## Building for a version
+
+```sh
+cd Mod
+JAVA_HOME=/usr/lib/jvm/java-27-openjdk gradle build --no-daemon            # default (26.4)
+JAVA_HOME=/usr/lib/jvm/java-27-openjdk gradle build --no-daemon -Pmc=26.3  # jars named nexomod-mc26.3-<v>.jar
+python3 tools/verify_mixins.py --mc 26.3   # after `gradle classes mixinVerifyClasspath -Pmc=26.3`
+```
+
+The non-default target gets its own jar names, so it never overwrites the primary
+`nexomod-<v>.jar` the release process and the launcher look for. The classes in `build/` belong to the
+last version built; run the verifier right after building the version you pass to `--mc`.
+
+## How the layer works
+
+- `versions/<mc>.properties`: Minecraft, loader, Loom, Fabric API, Player Animation Library (bundled
+  or external), the `fabric.mod.json` range, and mixins that exist only for that version.
+  `settings.gradle` reads it to pick the Loom plugin version.
+- Source that differs is marked with line directives, resolved by `preprocess{Main,Tactical}Java`
+  into `build/preprocessed/` (blank lines replace dropped ones, so error line numbers match the source):
+
+  ```java
+  //#if >=26.4      26.4 and later
+  ...
+  //#else
+  ...               older
+  //#endif
+  //#only >=26.4    first line of a file that exists only for those versions
+  ```
+
+  Predicates: `>= <= > < ==` against the target. No nesting. Directives inside a string or block
+  comment are not special-cased; do not write one there.
+- Both branches live in the file, so an IDE sees duplicates. That is the price of not depending on a plugin.
+- Nothing about 26.3 is promised beyond "it builds and passes the mixin check". New code should be
+  written shared (no directive) whenever it compiles on both.
+- To add a version: add `versions/<mc>.properties`, compile, and wrap what breaks.
+- To drop 26.3: delete `versions/26.3.properties`, then remove every `//#if <26.4` / `//#else` branch
+  (keep the `>=26.4` text) and the `//#only >=26.4` lines.
+
+## Checklist for a new bump
+
+Add a section below for each bump so the next one starts from what actually broke.
 
 ## Every bump
 

@@ -30,8 +30,12 @@ public final class NexoStackCount implements HudElement {
 	}
 
 	@Override
+//#if >=26.4
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		final DeltaTracker delta = graphics.deltaTracker();
+//#else
+	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+//#endif
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 		if (player == null || !NexoConfig.get().stackCountEnabled() || NexoHudVisibility.hidden()

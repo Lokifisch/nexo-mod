@@ -203,7 +203,11 @@ public final class NexoFreecam {
 	 */
 	public static void turn(double yRotDelta, double xRotDelta) {
 		freecamYaw += (float) yRotDelta * TURN_SCALE;
+//#if >=26.4
 		freecamPitch = Math.clamp(freecamPitch + (float) xRotDelta * TURN_SCALE, -90F, 90F);
+//#else
+		freecamPitch = Mth.clamp(freecamPitch + (float) xRotDelta * TURN_SCALE, -90F, 90F);
+//#endif
 	}
 
 	public static float yaw() {

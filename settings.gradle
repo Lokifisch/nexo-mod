@@ -7,6 +7,16 @@ pluginManagement {
 		mavenCentral()
 		gradlePluginPortal()
 	}
+	// Which Minecraft this build targets: -Pmc=26.3, else versions/default.
+	// The plugin version has to be settled here, before build.gradle runs.
+	def target = gradle.startParameter.projectProperties.get('mc') ?: file('versions/default').text.trim()
+	def versionProps = new Properties()
+	file("versions/${target}.properties").withInputStream { versionProps.load(it) }
+	plugins {
+		// The non-remapping Loom plugin: Minecraft 26.1+ ships unobfuscated, so there are
+		// no mappings and nothing to remap.
+		id 'net.fabricmc.fabric-loom' version versionProps.getProperty('loom_version')
+	}
 }
 
 rootProject.name = 'nexomod'

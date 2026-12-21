@@ -80,7 +80,11 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 	}
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
+//#if >=26.4
 	private void nexomod$layout(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+//#else
+	private void nexomod$layout(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+//#endif
 		if (!NexoHudVisibility.skinActiveFor(this)) {
 			return;
 		}
@@ -89,7 +93,11 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		List<AbstractWidget> essential = new ArrayList<>();
 		List<AbstractWidget> flags = new ArrayList<>();
 		for (GuiEventListener child : children()) {
+//#if >=26.4
 			if (!(child instanceof AbstractWidget widget) || !widget.isVisible()) {
+//#else
+			if (!(child instanceof AbstractWidget widget) || !widget.visible) {
+//#endif
 				continue;
 			}
 			String name = widget.getClass().getName();
@@ -102,7 +110,11 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 				// red count and the green NEW) ride on their button, see below;
 				// everything else of Essential's joins the bottom row.
 				if (name.endsWith("UIPlayerProxy")) {
+//#if >=26.4
 					widget.setVisible(false);
+//#else
+					widget.visible = false;
+//#endif
 				} else if (name.endsWith("NoticeFlagProxy")) {
 					flags.add(widget);
 				} else {
@@ -253,15 +265,24 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 			if (child instanceof AbstractWidget widget && widget.getClass().getName().startsWith("gg.essential.")) {
 				NexoMod.LOGGER.info("title screen: Essential widget {} at {},{} size {}x{} visible={}",
 						widget.getClass().getName(), widget.getX(), widget.getY(),
+//#if >=26.4
 						widget.getWidth(), widget.getHeight(), widget.isVisible());
+//#else
+						widget.getWidth(), widget.getHeight(), widget.visible);
+//#endif
 			}
 		}
 	}
 
 	/** The dark fade from the left edge, under the buttons — drawn just before the widgets. */
 	@Inject(method = "extractRenderState", at = @At(value = "INVOKE",
+//#if >=26.4
 			target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
 	private void nexomod$shade(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+//#else
+			target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+	private void nexomod$shade(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+//#endif
 		if (!NexoHudVisibility.skinActiveFor(this)) {
 			return;
 		}
@@ -317,11 +338,23 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 	 * however far this layout moved the button, so they stay on it.
 	 */
 	@WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
+//#if >=26.4
 			target = "Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+//#else
+			target = "Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+//#endif
 	private void nexomod$realmsIcons(com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen icons, GuiGraphicsExtractor graphics,
+//#if >=26.4
 			Operation<Void> original) {
+//#else
+			int mouseX, int mouseY, float partialTick, Operation<Void> original) {
+//#endif
 		if (!NexoHudVisibility.skinActiveFor(this)) {
+//#if >=26.4
 			original.call(icons, graphics);
+//#else
+			original.call(icons, graphics, mouseX, mouseY, partialTick);
+//#endif
 			return;
 		}
 		AbstractWidget realms = nexomod$realms;
@@ -335,7 +368,11 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate(dx, dy);
+//#if >=26.4
 		original.call(icons, graphics);
+//#else
+		original.call(icons, graphics, mouseX - dx, mouseY - dy, partialTick);
+//#endif
 		pose.popMatrix();
 	}
 

@@ -33,9 +33,13 @@ public class NexoButton extends AbstractButton {
 	}
 
 	@Override
+//#if >=26.4
 	protected void extractContents(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
+//#else
+	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
 		// Re-read the label every frame rather than only when the screen is
 		// built, so a change that lands after init() — an account switch
 		// completing, say — can't leave a stale name on the button.
@@ -46,7 +50,11 @@ public class NexoButton extends AbstractButton {
 			}
 		}
 
+//#if >=26.4
 		NexoButtonRenderer.draw(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), active, (isHovered() || isFocused()));
+//#else
+		NexoButtonRenderer.draw(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), active, isHoveredOrFocused());
+//#endif
 
 		int textColor = active ? NexoStyle.TEXT_PRIMARY : NexoStyle.TEXT_DISABLED;
 		graphics.centeredText(Minecraft.getInstance().font, getMessage(), getX() + getWidth() / 2, getY() + (getHeight() - 8) / 2, textColor);

@@ -8,7 +8,11 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+//#if >=26.4
 import net.minecraft.client.gui.GuiPipeline;
+//#else
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//#endif
 
 import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -42,28 +46,52 @@ public abstract class NeonSliderMixin {
 			method = "extractWidgetRenderState",
 			at = @At(
 					value = "INVOKE",
+//#if >=26.4
 					target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
+//#else
+					target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
+//#endif
 					ordinal = 0))
+//#if >=26.4
 	private void nexomod$box(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height, int color) {
+//#else
+	private void nexomod$box(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, int color) {
+//#endif
 		if (!NexoHudVisibility.skinActiveNow()) {
 			graphics.blitSprite(pipeline, sprite, x, y, width, height, color);
 			return;
 		}
 		AbstractSliderButton self = (AbstractSliderButton) (Object) this;
 		if (NexoRowRenderer.isFlat(self)) {
+//#if >=26.4
 			NexoRowRenderer.flatBox(graphics, x, y, x + width, y + height, self.active, (self.isHovered() || self.isFocused()));
+//#else
+			NexoRowRenderer.flatBox(graphics, x, y, x + width, y + height, self.active, self.isHoveredOrFocused());
+//#endif
 			return;
 		}
+//#if >=26.4
 		NexoSliderRenderer.draw(graphics, x, y, x + width, y + height, value, self.active, (self.isHovered() || self.isFocused()));
+//#else
+		NexoSliderRenderer.draw(graphics, x, y, x + width, y + height, value, self.active, self.isHoveredOrFocused());
+//#endif
 	}
 
 	@Redirect(
 			method = "extractWidgetRenderState",
 			at = @At(
 					value = "INVOKE",
+//#if >=26.4
 					target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
+//#else
+					target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
+//#endif
 					ordinal = 1))
+//#if >=26.4
 	private void nexomod$handle(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height, int color) {
+//#else
+	private void nexomod$handle(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, int color) {
+//#endif
 		// A slider too narrow for the row layout keeps vanilla's label, so it
 		// keeps vanilla's handle too — otherwise it would show no position at all.
 		AbstractSliderButton self = (AbstractSliderButton) (Object) this;

@@ -1,7 +1,8 @@
 plugins {
 	// The non-remapping Loom plugin: Minecraft 26.1+ ships unobfuscated, so there are
 	// no mappings and nothing to remap.
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	// Version comes from settings.gradle (versions/<mc>.properties).
+	id 'net.fabricmc.fabric-loom'
 }
 
 version = project.mod_version
@@ -9,6 +10,119 @@ group = project.maven_group
 
 base {
 	archivesName = project.archives_base_name
+}
+
+// ---------------------------------------------------------------------------
+// Which Minecraft this build targets
+// ---------------------------------------------------------------------------
+//
+// `gradle build -Pmc=26.3` builds for 26.3; with no -P it builds versions/default.
+// Everything that differs per version is in versions/<mc>.properties, and source
+// that differs is marked with line directives that `preprocess*Java` resolves
+// before compiling (see docs/PORTING.md):
+//
+//     //#if >=26.4        code for 26.4 and later
+//     //#else             code for older
+//     //#endif
+//     //#only >=26.4      first line of a file that exists only for those versions
+//
+// The newest version is the primary one. An older target is kept alive only
+// while it is useful for testing, and its `#else` branches are what to delete
+// when it is dropped.
+def mcTarget = gradle.startParameter.projectProperties.get('mc') ?: file('versions/default').text.trim()  // same lookup as settings.gradle
+def mcProps = new Properties()
+file("versions/${mcTarget}.properties").withInputStream { mcProps.load(it) }
+def mcv = { String key -> mcProps.getProperty(key) }
+// A build for a non-default Minecraft gets its own file names, so it never overwrites the primary jar.
+def mcIsDefault = mcTarget == file('versions/default').text.trim()
+def jarBase = mcIsDefault ? project.archives_base_name : "${project.archives_base_name}-mc${mcTarget}"
+base.archivesName = jarBase
+
+def versionCompare = { String a, String b ->
+	def x = a.split('\\.').collect { it as int }
+	def y = b.split('\\.').collect { it as int }
+	for (int i = 0; i < Math.max(x.size(), y.size()); i++) {
+		int d = (i < x.size() ? x[i] : 0) <=> (i < y.size() ? y[i] : 0)
+		if (d != 0) return d
+	}
+	return 0
+}
+def predicateHolds = { String predicate ->
+	def m = (predicate.trim() =~ /^(>=|<=|>|<|==)\s*([0-9][0-9.]*)$/)
+	if (!m.matches()) throw new GradleException("Bad version predicate '${predicate}'")
+	int c = versionCompare(mcTarget, m.group(2))
+	switch (m.group(1)) {
+		case '>=': return c >= 0
+		case '<=': return c <= 0
+		case '>': return c > 0
+		case '<': return c < 0
+		default: return c == 0
+	}
+}
+// Returns the resolved text, or null when the file is not for this version.
+// Dropped lines and directives become blank lines so compiler errors keep the
+// line numbers of the file you edit.
+def preprocessJava = { File file ->
+	def out = []
+	boolean inIf = false, cond = true, emit = true
+	int n = 0
+	for (String line : file.getText('UTF-8').split('\n', -1)) {
+		n++
+		def t = line.trim()
+		if (t.startsWith('//#only ')) {
+			if (!predicateHolds(t.substring(8))) return null
+			out << ''
+		} else if (t.startsWith('//#if ')) {
+			if (inIf) throw new GradleException("${file}:${n}: nested //#if")
+			inIf = true
+			cond = predicateHolds(t.substring(6))
+			emit = cond
+			out << ''
+		} else if (t == '//#else') {
+			if (!inIf) throw new GradleException("${file}:${n}: //#else without //#if")
+			emit = !cond
+			out << ''
+		} else if (t == '//#endif') {
+			if (!inIf) throw new GradleException("${file}:${n}: //#endif without //#if")
+			inIf = false
+			emit = true
+			out << ''
+		} else if (t.startsWith('//#')) {
+			throw new GradleException("${file}:${n}: unknown directive '${t}'")
+		} else {
+			out << (emit ? line : '')
+		}
+	}
+	if (inIf) throw new GradleException("${file}: unterminated //#if")
+	return out.join('\n')
+}
+['main', 'tactical'].each { setName ->
+	def sourceDir = file("src/${setName}/java")
+	def generated = layout.buildDirectory.dir("preprocessed/${setName}")
+	def taskName = "preprocess${setName.capitalize()}Java"
+	tasks.register(taskName) {
+		description = "Resolves //#if directives in src/${setName}/java for Minecraft ${mcTarget}."
+		inputs.dir(sourceDir)
+		inputs.property('mc', mcTarget)
+		outputs.dir(generated)
+		doLast {
+			def outDir = generated.get().asFile
+			project.delete(outDir)
+			sourceDir.eachFileRecurse(groovy.io.FileType.FILES) { File f ->
+				def target = new File(outDir, sourceDir.toPath().relativize(f.toPath()).toString())
+				if (!f.name.endsWith('.java')) {
+					target.parentFile.mkdirs()
+					target.bytes = f.bytes
+					return
+				}
+				def text = preprocessJava(f)
+				if (text != null) {
+					target.parentFile.mkdirs()
+					target.write(text, 'UTF-8')
+				}
+			}
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -83,6 +197,10 @@ tasks.named('compileTacticalJava') {
 // previous value and no cycle exists.
 sourceSets.main.runtimeClasspath += sourceSets.tactical.output
 
+// Compile the preprocessed copies, not the raw sources.
+sourceSets.main.java.setSrcDirs([tasks.named('preprocessMainJava').map { it.outputs.files.singleFile }])
+sourceSets.tactical.java.setSrcDirs([tasks.named('preprocessTacticalJava').map { it.outputs.files.singleFile }])
+
 // `runClient` only: Minecraft 26.3's library list names Netty's epoll natives
 // for every platform, and Loom resolves Netty from libraries.minecraft.net
 // alone — which has no linux-riscv64 build, so the dev client fails to start.
@@ -128,18 +246,24 @@ dependencies {
 		include(implementation("com.twelvemonkeys.${it}:3.12.0") { transitive = false })
 	}
 
-	// PAL 1.3.0 (the first build for 26.4) refuses to load jar-in-jar, so it is no longer
-	// bundled: compile against it, depend on it, and let the launcher install it.
-	compileOnly files("libs/PlayerAnimationLibMerged-1.3.0+mc.26.x.jar")
+	if (mcv('pal_mode') == 'external') {
+		// PAL 1.3.0 (the first build for 26.4) refuses to load jar-in-jar, so it is not
+		// bundled: compile against it, depend on it, and let the launcher install it.
+		compileOnly files("libs/PlayerAnimationLibMerged-${mcv('pal_version')}+mc.26.x.jar")
+	} else {
+		include(implementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:${mcv('pal_version')}"))
+		// Its loader-independent half: a separate artifact the Fabric jar does not nest.
+		include(implementation("com.zigythebird.playeranim:PlayerAnimationLibCore:${mcv('pal_version')}"))
+	}
 	// Ships with Minecraft 26.3; just not on the compile classpath. The wardrobe's file picker.
 	compileOnly "org.lwjgl:lwjgl-sdl:3.4.3"
 	// To change the versions see the gradle.properties file
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	minecraft "com.mojang:minecraft:${mcv('minecraft_version')}"
 	// No mappings dependency: Minecraft is unobfuscated from 26.1 onwards.
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc:fabric-loader:${mcv('loader_version')}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${mcv('fabric_api_version')}"
 
 	// LAN-over-internet tunnel (see dev.nexoclient.nexomod.lantunnel), adapted
 	// from e4mc. QUIC transport for the tunnel to the relay.
@@ -409,6 +533,9 @@ def tacticalManifestTokens = [
 		// SeedcrackerX's own hook: it looks this key up in every mod and ignores
 		// mods that have it, and never loads the class when it is not installed.
 		tactical_seedcracker: ',\n\t\t"seedcrackerx": ["dev.nexoclient.nexomod.tactical.locate.SeedCrackerBridge"]',
+		minecraft_range : mcv('minecraft_range'),
+		loader_range    : ">=${mcv('loader_version')}",
+		pal_dependency  : mcv('pal_mode') == 'external' ? ',\n\t\t"player_animation_library": ">=' + mcv('pal_version') + '"' : '',
 		sibling_mod_id  : 'nexomod-legit'
 ]
 def legitManifestTokens = [
@@ -419,6 +546,9 @@ def legitManifestTokens = [
 		tactical_entrypoints: '',
 		tactical_mixins     : '',
 		tactical_seedcracker: '',
+		minecraft_range : mcv('minecraft_range'),
+		loader_range    : ">=${mcv('loader_version')}",
+		pal_dependency  : mcv('pal_mode') == 'external' ? ',\n\t\t"player_animation_library": ">=' + mcv('pal_version') + '"' : '',
 		sibling_mod_id  : 'nexomod'
 ]
 
@@ -533,6 +663,9 @@ tasks.register('lightLang') {
 	}
 }
 
+// Mixins that exist only for some Minecraft versions (their classes are //#only too).
+def excludedMixins = (mcv('mixins_exclude') ?: '').split(',').findAll { it }
+
 // The full variant's resources. This is the released jar's path, so it stays
 // the `processResources` of source set `main` and keeps its old name.
 processResources {
@@ -542,6 +675,9 @@ processResources {
 
 	filesMatching("fabric.mod.json") {
 		expand tacticalManifestTokens
+	}
+	filesMatching("nexomod.mixins.json") {
+		filter { String l -> excludedMixins.any { l.contains("\"${it}\"") } ? null : l }
 	}
 
 	// NativeLoader reads exactly this path out of the jar.
@@ -564,6 +700,9 @@ tasks.register('processLegitResources', Sync) {
 		exclude 'assets/nexomod/lang/**'
 		filesMatching("fabric.mod.json") {
 			expand legitManifestTokens
+		}
+		filesMatching("nexomod.mixins.json") {
+			filter { String l -> excludedMixins.any { l.contains("\"${it}\"") } ? null : l }
 		}
 	}
 	from(lightLangDir) {
@@ -607,7 +746,7 @@ tasks.register('legitJar', Jar) {
 	group = 'build'
 	description = 'Builds nexomod-legit-<version>.jar: src/main only, no full-only classes, mixins, natives or strings.'
 
-	archiveBaseName = "${project.archives_base_name}-legit"
+	archiveBaseName = "${jarBase}-legit"
 
 	// classesDirs, not `output`: `output` drags in build/resources/main, which
 	// holds the *full* fabric.mod.json. That mistake produces a light jar
@@ -671,7 +810,7 @@ tasks.register('mixinVerifyClasspath') {
 	group = 'verification'
 	description = 'Dumps the compile classpath tools/verify_mixins.py resolves mixin targets against.'
 
-	def out = layout.buildDirectory.file('mixin-verify-classpath.txt')
+	def out = layout.buildDirectory.file("mixin-verify-classpath-${mcTarget}.txt")
 	def cp = sourceSets.tactical.compileClasspath
 	inputs.files(cp)
 	outputs.file(out)

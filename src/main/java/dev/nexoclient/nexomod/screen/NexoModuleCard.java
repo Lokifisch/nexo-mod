@@ -152,9 +152,13 @@ public class NexoModuleCard extends AbstractButton {
 	}
 
 	@Override
+//#if >=26.4
 	protected void extractContents(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
+//#else
+	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
 		int x0 = getX();
 		int y0 = getY();
 		int x1 = x0 + getWidth();
@@ -167,7 +171,11 @@ public class NexoModuleCard extends AbstractButton {
 			return;
 		}
 		boolean on = state.getAsBoolean();
+//#if >=26.4
 		boolean hovered = (isHovered() || isFocused());
+//#else
+		boolean hovered = isHoveredOrFocused();
+//#endif
 		int accent = NexoStyle.ACCENT;
 
 		// The card. Enabled is the state that earns light; hover brightens the

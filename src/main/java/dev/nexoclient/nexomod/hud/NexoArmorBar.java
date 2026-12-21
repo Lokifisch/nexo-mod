@@ -11,7 +11,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#if >=26.4
 import net.minecraft.client.gui.GuiPipeline;
+//#else
+import net.minecraft.client.renderer.RenderPipelines;
+//#endif
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
@@ -180,13 +184,21 @@ public final class NexoArmorBar implements HudElement {
 	}
 
 	@Override
+//#if >=26.4
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		final DeltaTracker delta = graphics.deltaTracker();
+//#else
+	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+//#endif
 		NexoConfig config = NexoConfig.get();
 		// Delegated rather than skipped: with the feature off the player gets
 		// vanilla's bar back, not a gap where it used to be.
 		if (!config.armorBarEnabled()) {
+//#if >=26.4
 			original.extractRenderState(graphics);
+//#else
+			original.extractRenderState(graphics, delta);
+//#endif
 			return;
 		}
 		if (NexoHudVisibility.hidden()) {
@@ -648,7 +660,11 @@ public final class NexoArmorBar implements HudElement {
 	 * under whatever transform the caller left in place.
 	 */
 	private static void cell(GuiGraphicsExtractor graphics, int u, int v, int x, int y, boolean mirror, int argb) {
+//#if >=26.4
 		graphics.blit(GuiPipeline.TEXTURED, ATLAS,
+//#else
+		graphics.blit(RenderPipelines.GUI_TEXTURED, ATLAS,
+//#endif
 				x, y,
 				mirror ? u + ICON : u, v,
 				ICON, ICON,

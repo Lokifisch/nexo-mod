@@ -63,6 +63,9 @@ public final class CoordObfuscator {
 				XaeroCompat.checkAfterJoin(System.currentTimeMillis() - joinedAt);
 			}
 		});
+//#if <26.4
+		ObfuscatedDebugEntries.install();
+//#endif
 	}
 
 	private static int roll() {

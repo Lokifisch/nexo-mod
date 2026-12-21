@@ -47,8 +47,12 @@ public final class NexoCombatHud {
 		return client.player == null || NexoHudVisibility.hidden() || client.gui.hud.isHidden();
 	}
 
+//#if >=26.4
 	private static void drawFall(GuiGraphicsExtractor graphics) {
 		final DeltaTracker delta = graphics.deltaTracker();
+//#else
+	private static void drawFall(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+//#endif
 		Minecraft client = Minecraft.getInstance();
 		if (hudHidden(client) || !NexoConfig.get().fallWarningEnabled()) {
 			return;
@@ -64,8 +68,12 @@ public final class NexoCombatHud {
 				graphics.guiWidth() / 2, graphics.guiHeight() / 2 + 20, 0xFFFF5555);
 	}
 
+//#if >=26.4
 	private static void drawRadar(GuiGraphicsExtractor graphics) {
 		final DeltaTracker delta = graphics.deltaTracker();
+//#else
+	private static void drawRadar(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+//#endif
 		Minecraft client = Minecraft.getInstance();
 		if (hudHidden(client) || client.level == null || !NexoConfig.get().playerRadarEnabled()) {
 			return;

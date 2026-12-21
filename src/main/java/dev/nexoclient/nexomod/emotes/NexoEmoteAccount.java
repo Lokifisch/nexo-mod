@@ -478,7 +478,11 @@ public final class NexoEmoteAccount {
 		if (!online) {
 			return;
 		}
+//#if >=26.4
 		double mouse = mc.mouseHandler.getScaledXPos(mc.getWindow());
+//#else
+		double mouse = mc.mouseHandler.xpos();
+//#endif
 		if (mouse != lastMouseX || mc.options.keyUp.isDown() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()) {
 			lastMouseX = mouse;
 			lastInput = now;

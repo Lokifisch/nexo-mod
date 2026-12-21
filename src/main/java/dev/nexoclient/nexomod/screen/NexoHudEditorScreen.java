@@ -156,10 +156,15 @@ public class NexoHudEditorScreen extends Screen {
 
 	/** A faint grid over the (blurred) world, so moving a box reads as placing it on something. */
 	@Override
+//#if >=26.4
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
 		super.extractBackground(graphics);
+//#else
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(graphics, mouseX, mouseY, partialTick);
+//#endif
 		for (int x = GRID; x < width; x += GRID) {
 			graphics.fill(x, 0, x + 1, height, 0x0FFFFFFF);
 		}
@@ -169,9 +174,13 @@ public class NexoHudEditorScreen extends Screen {
 	}
 
 	@Override
+//#if >=26.4
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
+//#else
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
 		followCursor(mouseX, mouseY);
 		// Boxes, then the panel over any box that reaches it, then the panel's
 		// buttons on top of both — so Reset and Done are never covered.
@@ -197,7 +206,11 @@ public class NexoHudEditorScreen extends Screen {
 					lit ? NexoStyle.ACCENT : NexoStyle.TEXT_SECONDARY);
 		}
 		drawPanel(graphics);
+//#if >=26.4
 		super.extractRenderState(graphics);
+//#else
+		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#endif
 	}
 
 	/** Exactly the rectangle drawPanel paints. */

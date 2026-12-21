@@ -32,10 +32,18 @@ public class PickupLogMixin {
 			at = @At("HEAD"))
 	private void nexomod$capturePickup(ClientboundTakeItemEntityPacket packet, CallbackInfo ci) {
 		Minecraft client = Minecraft.getInstance();
+//#if >=26.4
 		if (client.player == null || client.level == null || packet.playerId() != client.player.getId()) {
+//#else
+		if (client.player == null || client.level == null || packet.getPlayerId() != client.player.getId()) {
+//#endif
 			return;
 		}
+//#if >=26.4
 		Entity entity = client.level.getEntity(packet.itemId());
+//#else
+		Entity entity = client.level.getEntity(packet.getItemId());
+//#endif
 		if (!(entity instanceof ItemEntity itemEntity)) {
 			return;
 		}
@@ -43,6 +51,10 @@ public class PickupLogMixin {
 		if (stack.isEmpty()) {
 			return;
 		}
+//#if >=26.4
 		NexoFadingLogHud.PICKUPS.record(stack.getHoverName().copy().append(" x" + packet.amount()));
+//#else
+		NexoFadingLogHud.PICKUPS.record(stack.getHoverName().copy().append(" x" + packet.getAmount()));
+//#endif
 	}
 }

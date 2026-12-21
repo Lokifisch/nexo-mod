@@ -1,3 +1,4 @@
+//#only >=26.4
 package dev.nexoclient.nexomod.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;

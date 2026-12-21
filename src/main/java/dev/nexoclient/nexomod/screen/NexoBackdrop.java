@@ -7,13 +7,22 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+//#if >=26.4
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+//#else
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//#endif
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#if >=26.4
 import net.minecraft.client.gui.GuiPipeline;
 import dev.nexoclient.nexomod.util.NexoTextures;
+//#else
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+//#endif
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
@@ -72,8 +81,12 @@ public final class NexoBackdrop {
 	 * its pixels under Essential's hover pass, a static one never has.
 	 */
 	private static final Identifier PALETTE_TEXTURE = Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "sky_palette");
+//#if >=26.4
 	private static boolean paletteRegistered;
 	private static final java.util.Map<RenderPipeline, GuiPipeline> GUI_PIPELINES = new java.util.IdentityHashMap<>();
+//#else
+	private static DynamicTexture palette;
+//#endif
 	private static int paletteVersion = -1;
 	private static float paletteAmount = -1F;
 	private static RenderPipeline skyPipeline;
@@ -129,7 +142,11 @@ public final class NexoBackdrop {
 			seeThroughStart = now;
 		}
 		seeThroughLast = now;
+//#if >=26.4
 		float t = (float) Math.clamp((now - seeThroughStart) / 1e9 / FADE_IN_SECONDS, 0.0, 1.0);
+//#else
+		float t = (float) Mth.clamp((now - seeThroughStart) / 1e9 / FADE_IN_SECONDS, 0.0, 1.0);
+//#endif
 		fade = 1F - (1F - t) * (1F - t) * (1F - t);
 		seeThrough = true;
 	}
@@ -178,7 +195,11 @@ public final class NexoBackdrop {
 		float t = centiseconds / 100F + 60F;
 		g = graphics;
 		ink = NexoStyle.INK;
+//#if >=26.4
 		amount = Math.clamp(amountPercent, 25, 200) / 100F;
+//#else
+		amount = Mth.clamp(amountPercent, 25, 200) / 100F;
+//#endif
 		int mode = switch (effect) {
 			case LIGHTNING -> 0;
 			case CHROME -> 1;
@@ -235,7 +256,11 @@ public final class NexoBackdrop {
 
 	/** Fades in over the start of a loop and out over the end, so nothing pops. */
 	static float fade(float phase) {
+//#if >=26.4
 		return Math.clamp(Math.min(phase * 6F, (1F - phase) * 6F), 0F, 1F);
+//#else
+		return Mth.clamp(Math.min(phase * 6F, (1F - phase) * 6F), 0F, 1F);
+//#endif
 	}
 
 	/**
@@ -248,7 +273,11 @@ public final class NexoBackdrop {
 		long now = System.nanoTime();
 		if (lastFrame != 0) {
 			double elapsed = Math.min((now - lastFrame) / 1e9, 0.1);
+//#if >=26.4
 			seconds = (seconds + elapsed * Math.clamp(speedPercent, 25, 200) / 100.0) % 86_400.0;
+//#else
+			seconds = (seconds + elapsed * Mth.clamp(speedPercent, 25, 200) / 100.0) % 86_400.0;
+//#endif
 		}
 		lastFrame = now;
 		return (int) (seconds * 100.0);
@@ -256,12 +285,20 @@ public final class NexoBackdrop {
 
 	/** How many particles this much room gets, so a small window isn't a blizzard. */
 	private static int count(float area, float perParticle, int most) {
+//#if >=26.4
 		return (int) (Math.clamp((int) (area / perParticle), 12, most) * amount);
+//#else
+		return (int) (Mth.clamp((int) (area / perParticle), 12, most) * amount);
+//#endif
 	}
 
 	/** {@code color} at {@code opacity} over {@code base}, as one opaque colour. */
 	private static int over(int base, int color, float opacity) {
+//#if >=26.4
 		return NexoStyle.mix(base | 0xFF000000, color | 0xFF000000, Math.clamp(opacity, 0F, 1F));
+//#else
+		return NexoStyle.mix(base | 0xFF000000, color | 0xFF000000, Mth.clamp(opacity, 0F, 1F));
+//#endif
 	}
 
 	private static void rect(int x, int y, int w, int h, int color, float opacity) {
@@ -272,7 +309,11 @@ public final class NexoBackdrop {
 			return;
 		}
 		g.fill(x, y, x + w, y + h, hasSky || seeThrough
+//#if >=26.4
 				? (Math.round(Math.clamp(opacity, 0F, 1F) * 255F) << 24) | (color & 0xFFFFFF)
+//#else
+				? (Math.round(Mth.clamp(opacity, 0F, 1F) * 255F) << 24) | (color & 0xFFFFFF)
+//#endif
 				: over(ink, color, opacity));
 	}
 
@@ -488,21 +529,44 @@ public final class NexoBackdrop {
 		// build() only describes the pipeline; compiling happens at draw time, and a
 		// pipeline that can't compile throws inside the GUI renderer, crashing every
 		// menu. Compile it here instead (cached after the first time) and give up cleanly.
+//#if <26.4
+		if (RenderSystem.getCompiledPipelineNullable(pipeline) == null) {
+			skyBroken = true;
+			NexoMod.LOGGER.warn("[nexomod] The sky shader did not compile; shader backgrounds fall back to plain.");
+			return false;
+		}
+//#endif
 		updatePalette();
 		// See-through: the flag, and the fade in 16 steps in the spare alpha bits, so the
 		// fade never re-uploads the palette (per-frame uploads are what Essential breaks).
 		int alpha = seeThrough ? 128 | (Math.round(fade * 15F) << 3) | (1 + mode) : 1 + mode;
 		int color = (alpha << 24) | (info & 0xFFFFFF);
+//#if >=26.4
 		graphics.blit(GUI_PIPELINES.computeIfAbsent(pipeline, k -> GuiPipeline.of(() -> k)), PALETTE_TEXTURE, 0, 0, u0 * guiHeight, 0F, guiWidth, guiHeight, guiHeight, guiHeight, color);
+//#else
+		graphics.blit(pipeline, PALETTE_TEXTURE, 0, 0, u0 * guiHeight, 0F, guiWidth, guiHeight, guiHeight, guiHeight, color);
+//#endif
 		return true;
 	}
 
 	private static void updatePalette() {
+//#if >=26.4
 		if (paletteRegistered && paletteVersion == NexoStyle.version && paletteAmount == amount) {
+//#else
+		if (palette != null && paletteVersion == NexoStyle.version && paletteAmount == amount) {
+//#endif
 			return;
 		}
+//#if >=26.4
 		Minecraft.getInstance().getTextureManager().release(PALETTE_TEXTURE);
 		NativeImage image = new NativeImage(9, 1, false);
+//#else
+		if (palette == null) {
+			palette = new DynamicTexture(() -> "nexomod sky palette", 9, 1, false);
+			Minecraft.getInstance().getTextureManager().register(PALETTE_TEXTURE, palette);
+		}
+		NativeImage image = palette.getPixels();
+//#endif
 		int[] colors = {NexoStyle.INK, NexoStyle.TEXT_PRIMARY, NexoStyle.ACCENT, NexoStyle.MAGENTA,
 				NexoStyle.ramp(0), NexoStyle.ramp(1), NexoStyle.ramp(2), NexoStyle.ramp(3),
 				// The amount as a whole percent (25-200 fits a byte), so the shader's counts match the launcher's.
@@ -510,8 +574,12 @@ public final class NexoBackdrop {
 		for (int i = 0; i < colors.length; i++) {
 			image.setPixel(i, 0, colors[i]);
 		}
+//#if >=26.4
 		NexoTextures.register(PALETTE_TEXTURE, image);
 		paletteRegistered = true;
+//#else
+		palette.upload();
+//#endif
 		paletteVersion = NexoStyle.version;
 		paletteAmount = amount;
 	}
@@ -532,9 +600,17 @@ public final class NexoBackdrop {
 		// 600 s is a whole number of every drift and twinkle loop in the shader, so
 		// wrapping there is seamless, and fits the 16 bits it has for time.
 		int centiseconds = advanceClock(100) % 60_000;
+//#if >=26.4
 		int mouseByte = Math.round((Math.clamp(mouseY, -0.5F, 0.5F) + 0.5F) * 255F);
+//#else
+		int mouseByte = Math.round((Mth.clamp(mouseY, -0.5F, 0.5F) + 0.5F) * 255F);
+//#endif
 		// Mode 4: R = cursor height, GB = time; u starts at the cursor's x offset.
+//#if >=26.4
 		if (!drawSky(graphics, guiWidth, guiHeight, 4, (mouseByte << 16) | centiseconds, Math.clamp(mouseX, -0.5F, 0.5F)) && !seeThrough) {
+//#else
+		if (!drawSky(graphics, guiWidth, guiHeight, 4, (mouseByte << 16) | centiseconds, Mth.clamp(mouseX, -0.5F, 0.5F)) && !seeThrough) {
+//#endif
 			Starfield.get().draw(graphics, guiWidth, guiHeight);
 		}
 	}
@@ -549,7 +625,11 @@ public final class NexoBackdrop {
 	private static RenderPipeline skyPipeline() {
 		if (!skyPipelineTried) {
 			skyPipelineTried = true;
+//#if >=26.4
 			skyPipeline = buildSkyPipeline("pipeline/nexo_sky", GuiPipeline.OPAQUE_TEXTURED_BACKGROUND.pipeline());
+//#else
+			skyPipeline = buildSkyPipeline("pipeline/nexo_sky", RenderPipelines.GUI_OPAQUE_TEXTURED_BACKGROUND);
+//#endif
 		}
 		return skyPipeline;
 	}
@@ -558,8 +638,16 @@ public final class NexoBackdrop {
 	private static RenderPipeline seeThroughPipeline() {
 		if (!seeThroughPipelineTried) {
 			seeThroughPipelineTried = true;
+//#if >=26.4
 			RenderPipeline sky = buildSkyPipeline("pipeline/nexo_sky_see_through", GuiPipeline.OPAQUE_TEXTURED_BACKGROUND.pipeline(),
 					GuiPipeline.TEXTURED.pipeline());
+//#else
+			RenderPipeline sky = buildSkyPipeline("pipeline/nexo_sky_see_through", RenderPipelines.GUI_OPAQUE_TEXTURED_BACKGROUND,
+					RenderPipelines.GUI_TEXTURED);
+			if (sky != null && RenderSystem.getCompiledPipelineNullable(sky) == null) {
+				sky = null;
+			}
+//#endif
 			seeThroughPipeline = sky;
 		}
 		return seeThroughPipeline;
@@ -582,7 +670,11 @@ public final class NexoBackdrop {
 					.withPushConstantSize(base.pushConstantSize())
 					.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS,
 							base.getDepthStencilState() != null && base.getDepthStencilState().writeDepth()));
+//#if >=26.4
 			java.util.List<com.mojang.blaze3d.vertex.VertexFormat> bindings = base.getVertexFormatBindings();
+//#else
+			java.util.List<com.mojang.renderpearl.api.vertex.VertexFormat> bindings = base.getVertexFormatBindings();
+//#endif
 			for (int i = 0; i < bindings.size(); i++) {
 				if (bindings.get(i) != null) {
 					builder.withVertexBinding(i, bindings.get(i));

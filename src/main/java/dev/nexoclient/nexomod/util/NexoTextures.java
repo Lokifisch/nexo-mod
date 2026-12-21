@@ -1,3 +1,4 @@
+//#only >=26.4
 package dev.nexoclient.nexomod.util;
 
 import com.mojang.blaze3d.platform.NativeImage;

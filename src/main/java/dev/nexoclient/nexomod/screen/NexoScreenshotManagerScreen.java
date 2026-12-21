@@ -20,7 +20,11 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//#if >=26.4
 import net.minecraft.client.gui.GuiPipeline;
+//#else
+import net.minecraft.client.renderer.RenderPipelines;
+//#endif
 import net.minecraft.network.chat.Component;
 
 import dev.nexoclient.nexomod.util.NexoScreenshotCopy;
@@ -235,10 +239,15 @@ public class NexoScreenshotManagerScreen extends Screen {
 	// ---- drawing ----
 
 	@Override
+//#if >=26.4
 	public void extractRenderState(GuiGraphicsExtractor g) {
 		final int mouseX = g.mouseX(), mouseY = g.mouseY();
 		final float partialTick = g.partialTicks();
 		super.extractRenderState(g);
+//#else
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
+//#endif
 		thumbs.nextFrame();
 		Font font = this.font;
 		g.text(font, Component.translatable("nexomod.shots.title.count", shown.size())
@@ -273,7 +282,11 @@ public class NexoScreenshotManagerScreen extends Screen {
 			double scale = Math.min((double) THUMB_W / tex.width(), (double) THUMB_H / tex.height());
 			int dw = Math.max(1, (int) (tex.width() * scale));
 			int dh = Math.max(1, (int) (tex.height() * scale));
+//#if >=26.4
 			g.blit(GuiPipeline.TEXTURED, tex.id(), tx + (THUMB_W - dw) / 2, ty + (THUMB_H - dh) / 2,
+//#else
+			g.blit(RenderPipelines.GUI_TEXTURED, tex.id(), tx + (THUMB_W - dw) / 2, ty + (THUMB_H - dh) / 2,
+//#endif
 					0F, 0F, dw, dh, tex.width(), tex.height(), tex.width(), tex.height());
 		} else if (thumbs.failed(shot.path())) {
 			g.centeredText(font, Component.translatable("nexomod.shots.failed"), tx + THUMB_W / 2, ty + THUMB_H / 2 - 4, NexoStyle.MUTED);

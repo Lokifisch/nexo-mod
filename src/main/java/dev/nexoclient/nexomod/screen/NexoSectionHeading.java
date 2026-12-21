@@ -18,9 +18,13 @@ public class NexoSectionHeading extends AbstractWidget {
 	}
 
 	@Override
+//#if >=26.4
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
+//#else
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
 		var pose = graphics.pose();
 		pose.pushMatrix();
 		pose.scale(0.75F, 0.75F);

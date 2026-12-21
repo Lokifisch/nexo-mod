@@ -241,7 +241,11 @@ public final class NexoTitleExtras {
 		// After the title screen's own drawing — it paints its background inside its
 		// render pass, over anything drawn earlier. The server rows are drawn here
 		// too, on their card, instead of in the widget pass beneath it.
+//#if >=26.4
 		ScreenEvents.afterExtract(screen).register((s, graphics) -> draw(s, graphics, font, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
+//#else
+		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> draw(s, graphics, font, mouseX, mouseY, delta));
+//#endif
 		ScreenEvents.afterTick(screen).register(s -> state.pinger.tick());
 		ScreenEvents.remove(screen).register(s -> {
 			state.closed = true;
@@ -390,7 +394,11 @@ public final class NexoTitleExtras {
 			try {
 				for (var widget : Screens.getWidgets(screen)) {
 					if (widget instanceof ServerRow row) {
+//#if >=26.4
 						row.extractRenderState(graphics);
+//#else
+						row.extractRenderState(graphics, mouseX, mouseY, delta);
+//#endif
 					}
 				}
 			} finally {
@@ -461,14 +469,22 @@ public final class NexoTitleExtras {
 		}
 
 		@Override
+//#if >=26.4
 		protected void extractContents(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
+//#else
+		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
 			int x0 = getX();
 			int y0 = getY();
 			int x1 = x0 + getWidth();
 			int y1 = y0 + getHeight();
+//#if >=26.4
 			boolean hot = (isHovered() || isFocused());
+//#else
+			boolean hot = isHoveredOrFocused();
+//#endif
 			NexoShapes.outlined(graphics, x0, y0, x1, y1, NexoStyle.fade(NexoStyle.FIELD, 0.8F),
 					hot ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.7F) : NexoStyle.CONTROL, 5);
 			PlayerFaceExtractor.extractRenderState(graphics, skin.get(), x0 + 3, y0 + 3, 16);
@@ -500,11 +516,19 @@ public final class NexoTitleExtras {
 		}
 
 		@Override
+//#if >=26.4
 		protected void extractContents(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
+//#else
+		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
 			NexoShapes.outlined(graphics, getX(), getY(), getRight(), getBottom(), NexoStyle.fade(NexoStyle.FIELD, 0.8F),
+//#if >=26.4
 					(isHovered() || isFocused()) ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.7F) : NexoStyle.CONTROL, 5);
+//#else
+					isHoveredOrFocused() ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.7F) : NexoStyle.CONTROL, 5);
+//#endif
 			dev.nexoclient.nexomod.screen.NexoWardrobeScreen.drawChestplate(graphics, getX() + 4, getY() + 2);
 			graphics.text(mc.font, getMessage(), getX() + 24, getY() + 6, NexoStyle.TEXT_PRIMARY);
 		}
@@ -539,9 +563,13 @@ public final class NexoTitleExtras {
 		}
 
 		@Override
+//#if >=26.4
 		protected void extractContents(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
+//#else
+		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
 			if (!cardPass) {
 				return;
 			}
@@ -550,7 +578,11 @@ public final class NexoTitleExtras {
 			int y0 = getY();
 			int x1 = x0 + getWidth();
 			int y1 = y0 + getHeight();
+//#if >=26.4
 			if ((isHovered() || isFocused())) {
+//#else
+			if (isHoveredOrFocused()) {
+//#endif
 				NexoShapes.outlined(graphics, x0, y0, x1, y1, NexoStyle.mix(NexoStyle.PANEL, NexoStyle.ACCENT, 0.12F), NexoStyle.ACCENT, 4);
 			}
 			ServerData data = server.data();

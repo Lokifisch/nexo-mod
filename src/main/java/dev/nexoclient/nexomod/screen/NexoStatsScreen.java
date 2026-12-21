@@ -81,9 +81,13 @@ public class NexoStatsScreen extends NexoModalScreen {
 		}
 
 		@Override
+//#if >=26.4
 		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		final float partialTick = graphics.partialTicks();
+//#else
+		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
 			var font = Minecraft.getInstance().font;
 			int y = getY() + (getHeight() - 8) / 2;
 			graphics.text(font, getMessage(), getX() + 4, y, NexoStyle.TEXT_SECONDARY);

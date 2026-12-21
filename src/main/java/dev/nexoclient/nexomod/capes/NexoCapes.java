@@ -30,7 +30,11 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+//#if >=26.4
 import dev.nexoclient.nexomod.util.NexoTextures;
+//#else
+import net.minecraft.client.renderer.texture.DynamicTexture;
+//#endif
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
@@ -251,7 +255,11 @@ public final class NexoCapes {
 		NativeImage image = NativeImage.read(data);
 		Identifier id = Identifier.fromNamespaceAndPath("nexomod", "capes/" + cape);
 		Minecraft.getInstance().execute(() -> {
+//#if >=26.4
 			NexoTextures.register(id, image);
+//#else
+			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+//#endif
 			READY.put(cape, id);
 		});
 	}
@@ -273,7 +281,11 @@ public final class NexoCapes {
 		String cape = sha256(png);
 		NativeImage image = NativeImage.read(png);
 		Identifier id = Identifier.fromNamespaceAndPath("nexomod", "capes/" + cape);
+//#if >=26.4
 		NexoTextures.register(id, image);
+//#else
+		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+//#endif
 		READY.put(cape, id);
 		worn = Map.of(hash(player), cape);
 	}

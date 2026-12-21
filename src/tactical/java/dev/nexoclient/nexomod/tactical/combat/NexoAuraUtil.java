@@ -146,7 +146,11 @@ final class NexoAuraUtil {
 		// carry the rotation to the server. A manual Rot packet is the loudest
 		// thing this mod could send — anticheats kick for it.
 		player.setYRot(NexoMouseModel.snap(Mth.wrapDegrees(yaw), quantum));
+//#if >=26.4
 		player.setXRot(NexoMouseModel.snap(Math.clamp(pitch, -90.0F, 90.0F), quantum));
+//#else
+		player.setXRot(NexoMouseModel.snap(Mth.clamp(pitch, -90.0F, 90.0F), quantum));
+//#endif
 	}
 
 	/** Centre of the top face of {@code base} — where a block or crystal placed above it is clicked. */

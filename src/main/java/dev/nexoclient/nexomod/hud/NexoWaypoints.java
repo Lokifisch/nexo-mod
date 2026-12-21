@@ -322,8 +322,12 @@ public final class NexoWaypoints implements HudElement {
 	// ------------------------------------------------------------------
 
 	@Override
+//#if >=26.4
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		final DeltaTracker delta = graphics.deltaTracker();
+//#else
+	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+//#endif
 		Minecraft client = Minecraft.getInstance();
 		if (!NexoConfig.get().waypointsEnabled() || NexoHudVisibility.hidden() || client.player == null
 				|| client.level == null || client.gui.hud.isHidden() || !client.options.getCameraType().isFirstPerson()) {

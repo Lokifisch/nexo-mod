@@ -60,8 +60,12 @@ public final class NexoTargetHud implements HudElement {
 	}
 
 	@Override
+//#if >=26.4
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		final DeltaTracker delta = graphics.deltaTracker();
+//#else
+	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+//#endif
 		if (!NexoConfig.get().targetHudEnabled() || NexoHudVisibility.hidden()) {
 			return;
 		}
