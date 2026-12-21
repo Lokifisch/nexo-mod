@@ -1,4 +1,3 @@
-//#only >=26.3
 package dev.nexoclient.nexomod.tactical.locate;
 
 import java.util.Optional;

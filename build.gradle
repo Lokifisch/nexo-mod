@@ -73,6 +73,9 @@ def legacyGuiRewrites = [
 	[/\.gui\.toastManager\(\)/, '.getToastManager()'],
 	[/\.gui\.overlay\(\)/, '.getOverlay()'],
 	[/\.gameRenderer\.mainRenderTarget\(\)/, '.getMainRenderTarget()'],
+	// Before 26.2 vanilla's GUI draw wants a PlayerModel: wrap each hand-baked model (see NexoCompat.legacyModel).
+	[/(?s)new Model\.Simple\(\s*([^;]+?),\s*RenderTypes::\w+\)/, 'dev.nexoclient.nexomod.compat.NexoCompat.legacyModel($1)'],
+	[/(?<![\w.])Model\.Simple/, 'net.minecraft.client.model.player.PlayerModel'],
 	[/\.levelExtractor\b/, '.levelRenderer'],
 	[/\.gui\.isHidden\(\)/, '.options.hideGui'],
 	[/import net\.minecraft\.client\.gui\.Hud;/, 'import net.minecraft.client.gui.Gui;'],

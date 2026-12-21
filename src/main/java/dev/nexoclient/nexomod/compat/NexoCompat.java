@@ -3,6 +3,7 @@ package dev.nexoclient.nexomod.compat;
 import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -125,15 +126,52 @@ public final class NexoCompat {
 //#endif
 	}
 
-	/**
-	 * Draws a posed model with a skin texture. Before 26.2 vanilla's {@code skin} only takes a
-	 * {@code PlayerModel}, which these hand-baked models are not, so the 3D previews are left out there.
-	 */
+	/** Draws a posed model with a skin texture in the GUI. */
+//#if >=26.2
 	public static void skin(GuiGraphicsExtractor graphics, net.minecraft.client.model.Model.Simple model,
+//#else
+	public static void skin(GuiGraphicsExtractor graphics, net.minecraft.client.model.player.PlayerModel model,
+//#endif
 			net.minecraft.resources.Identifier texture, float scale, float rotX, float rotY, float yOffset,
 			int x0, int y0, int x1, int y1) {
-//#if >=26.2
 		graphics.skin(model, texture, scale, rotX, rotY, yOffset, x0, y0, x1, y1);
-//#endif
 	}
+
+//#if <26.2
+	private static final String[] PLAYER_PARTS = {"head", "hat", "body", "right_arm", "left_arm", "right_leg", "left_leg",
+			"ear", "cloak", "left_sleeve", "right_sleeve", "left_pants", "right_pants", "jacket"};
+
+	/**
+	 * Before 26.2 vanilla's GUI draw only takes a {@code PlayerModel}, so the hand-baked player and cape
+	 * models are wrapped in one (source written for 26.2+ says {@code new Model.Simple(root, ...)}; the
+	 * build rewrites it to this). A cape root has no limbs: it goes into a player's body slot with every
+	 * other part hidden.
+	 */
+	public static net.minecraft.client.model.player.PlayerModel legacyModel(net.minecraft.client.model.geom.ModelPart root) {
+		if (!(root.hasChild("body") && root.getChild("body").hasChild("cape"))) {
+			return new net.minecraft.client.model.player.PlayerModel(root, false);
+		}
+		net.minecraft.client.model.geom.ModelPart base = Minecraft.getInstance().getEntityModels()
+				.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER);
+		java.util.Map<String, net.minecraft.client.model.geom.ModelPart> children = new java.util.HashMap<>();
+		for (String name : PLAYER_PARTS) {
+			if (base.hasChild(name)) {
+				net.minecraft.client.model.geom.ModelPart part = base.getChild(name);
+				part.visible = false;
+				children.put(name, part);
+			}
+		}
+		net.minecraft.client.model.geom.ModelPart capeBody = root.getChild("body");
+		java.util.Map<String, net.minecraft.client.model.geom.ModelPart> bodyChildren = new java.util.HashMap<>();
+		bodyChildren.put("cape", capeBody.getChild("cape"));
+		if (base.getChild("body").hasChild("jacket")) {
+			net.minecraft.client.model.geom.ModelPart jacket = base.getChild("body").getChild("jacket");
+			jacket.visible = false;
+			bodyChildren.put("jacket", jacket);
+		}
+		children.put("body", new net.minecraft.client.model.geom.ModelPart(java.util.List.of(), bodyChildren));
+		return new net.minecraft.client.model.player.PlayerModel(
+				new net.minecraft.client.model.geom.ModelPart(java.util.List.of(), children), false);
+	}
+//#endif
 }

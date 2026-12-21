@@ -14,6 +14,10 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //#endif
 import com.mojang.renderpearl.api.pipeline.ShaderType;
+//#else
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 //#endif
 
 import net.minecraft.client.Minecraft;
@@ -21,7 +25,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#if >=26.4
 import net.minecraft.client.gui.GuiPipeline;
 import dev.nexoclient.nexomod.util.NexoTextures;
-//#elseif >=26.3
+//#else
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 //#endif
@@ -83,7 +87,6 @@ public final class NexoBackdrop {
 	 * its pixels under Essential's hover pass, a static one never has.
 	 */
 	private static final Identifier PALETTE_TEXTURE = Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "sky_palette");
-//#if >=26.3
 //#if >=26.4
 	private static boolean paletteRegistered;
 	private static final java.util.Map<RenderPipeline, GuiPipeline> GUI_PIPELINES = new java.util.IdentityHashMap<>();
@@ -99,7 +102,6 @@ public final class NexoBackdrop {
 	private static boolean seeThroughPipelineTried;
 	/** Set once the shader failed to compile (a driver, or a resource pack replacing it). */
 	private static boolean skyBroken;
-//#endif
 
 	/** 5x5 pixel runes in the spirit of the enchanting table's, one row per byte. */
 	private static final int[][] RUNES = {
@@ -519,7 +521,6 @@ public final class NexoBackdrop {
 	// Sky: nebula, liquid chrome and the grid floor, on the GPU
 	// ------------------------------------------------------------------
 
-//#if >=26.3
 	/**
 	 * Draws the shader quad in GUI coordinates; false if the shader can't be used.
 	 * The quad's colour carries {@code info} in RGB and the mode in alpha; u runs
@@ -535,7 +536,7 @@ public final class NexoBackdrop {
 		// pipeline that can't compile throws inside the GUI renderer, crashing every
 		// menu. Compile it here instead (cached after the first time) and give up cleanly.
 //#if <26.4
-		if (RenderSystem.getCompiledPipelineNullable(pipeline) == null) {
+		if (!compiles(pipeline)) {
 			skyBroken = true;
 			NexoMod.LOGGER.warn("[nexomod] The sky shader did not compile; shader backgrounds fall back to plain.");
 			return false;
@@ -588,12 +589,6 @@ public final class NexoBackdrop {
 		paletteVersion = NexoStyle.version;
 		paletteAmount = amount;
 	}
-//#else
-	/** Before 26.3 the shader pipeline API is different and not ported: backgrounds fall back to the CPU-drawn ones. */
-	private static boolean drawSky(GuiGraphicsExtractor graphics, int guiWidth, int guiHeight, int mode, int info, float u0) {
-		return false;
-	}
-//#endif
 
 	/**
 	 * The starfield background on the GPU: the CPU-drawn {@link Starfield}'s stars
@@ -626,7 +621,6 @@ public final class NexoBackdrop {
 		}
 	}
 
-//#if >=26.3
 	/**
 	 * Vanilla's opaque menu-background pipeline with the sky shader in place of its
 	 * fragment shader, and a depth test that always passes: Essential can start the
@@ -656,13 +650,27 @@ public final class NexoBackdrop {
 //#else
 			RenderPipeline sky = buildSkyPipeline("pipeline/nexo_sky_see_through", RenderPipelines.GUI_OPAQUE_TEXTURED_BACKGROUND,
 					RenderPipelines.GUI_TEXTURED);
-			if (sky != null && RenderSystem.getCompiledPipelineNullable(sky) == null) {
+			if (sky != null && !compiles(sky)) {
 				sky = null;
 			}
 //#endif
 			seeThroughPipeline = sky;
 		}
 		return seeThroughPipeline;
+	}
+
+	private static boolean compiles(RenderPipeline pipeline) {
+//#if >=26.4
+		return true; // 26.4 builds the pipeline lazily and reports a bad one itself
+//#elseif >=26.3
+		return RenderSystem.getCompiledPipelineNullable(pipeline) != null;
+//#else
+		try {
+			return RenderSystem.getDevice().precompilePipeline(pipeline).isValid();
+		} catch (RuntimeException e) {
+			return false;
+		}
+//#endif
 	}
 
 	private static RenderPipeline buildSkyPipeline(String location, RenderPipeline base) {
@@ -672,6 +680,7 @@ public final class NexoBackdrop {
 	/** {@code base}'s vertex side, the sky fragment shader, and {@code colorTargets}' colour targets (blending). */
 	private static RenderPipeline buildSkyPipeline(String location, RenderPipeline base, RenderPipeline colorTargets) {
 		try {
+//#if >=26.3
 			RenderPipeline.Builder builder = RenderPipeline.builder()
 					.withLocation(Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, location))
 					.withVertexShader(base.getShaders().get(ShaderType.VERTEX))
@@ -698,11 +707,58 @@ public final class NexoBackdrop {
 			for (int i = 0; i < colorTargets.getColorTargetStates().size(); i++) {
 				builder.withColorTargetState(i, colorTargets.getColorTargetStates().get(i));
 			}
+//#elseif >=26.2
+			RenderPipeline.Builder builder = RenderPipeline.builder()
+					.withLocation(Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, location))
+					.withVertexShader(base.getVertexShader())
+					.withFragmentShader(SKY_SHADER)
+					.withPrimitiveTopology(base.getPrimitiveTopology())
+					.withPolygonMode(base.getPolygonMode())
+					.withCull(base.isCull())
+					.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS,
+							base.getDepthStencilState() != null && base.getDepthStencilState().writeDepth()));
+			com.mojang.blaze3d.vertex.VertexFormat[] bindings = base.getVertexFormatBindings();
+			for (int i = 0; i < bindings.length; i++) {
+				if (bindings[i] != null) {
+					builder.withVertexBinding(i, bindings[i]);
+				}
+			}
+			for (com.mojang.blaze3d.pipeline.BindGroupLayout layout : base.getBindGroupLayouts()) {
+				builder.withBindGroupLayout(layout);
+			}
+			com.mojang.blaze3d.pipeline.ColorTargetState[] targets = colorTargets.getColorTargetStates();
+			for (int i = 0; i < targets.length; i++) {
+				if (targets[i] != null) {
+					builder.withColorTargetState(i, targets[i]);
+				}
+			}
+//#else
+			// 26.1: a pipeline is plain GLSL plus named samplers and uniform blocks; copy vanilla's.
+			RenderPipeline.Builder builder = RenderPipeline.builder()
+					.withLocation(Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, location))
+					.withVertexShader(base.getVertexShader())
+					.withFragmentShader(SKY_SHADER)
+					.withVertexFormat(base.getVertexFormat(), base.getVertexFormatMode())
+					.withPolygonMode(base.getPolygonMode())
+					.withCull(base.isCull())
+					.withColorTargetState(colorTargets.getColorTargetState())
+					.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS,
+							base.getDepthStencilState() != null && base.getDepthStencilState().writeDepth()));
+			for (String sampler : base.getSamplers()) {
+				builder.withSampler(sampler);
+			}
+			for (RenderPipeline.UniformDescription uniform : base.getUniforms()) {
+				if (uniform.textureFormat() == null) {
+					builder.withUniform(uniform.name(), uniform.type());
+				} else {
+					builder.withUniform(uniform.name(), uniform.type(), uniform.textureFormat());
+				}
+			}
+//#endif
 			return builder.build();
 		} catch (RuntimeException e) {
 			NexoMod.LOGGER.warn("[nexomod] Could not build the sky shader pipeline {}; it falls back to plain.", location, e);
 			return null;
 		}
 	}
-//#endif
 }

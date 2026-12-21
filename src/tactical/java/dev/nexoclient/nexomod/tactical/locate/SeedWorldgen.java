@@ -1,4 +1,3 @@
-//#only >=26.3
 package dev.nexoclient.nexomod.tactical.locate;
 
 import java.io.IOException;
@@ -78,7 +77,12 @@ final class SeedWorldgen {
 
 	private static Data loadData() throws IOException {
 		VanillaPackResources vanilla = ServerPacksSource.createVanillaPackSource();
-		MultiPackResourceManager resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(vanilla.fullResources()));
+		MultiPackResourceManager resources = new MultiPackResourceManager(PackType.SERVER_DATA,
+//#if >=26.3
+				List.of(vanilla.fullResources()));
+//#else
+				List.of(vanilla));
+//#endif
 
 		// Static registries' tags are only read into lookups, never applied: applying
 		// would rebind the running game's own block and item tags.
@@ -87,7 +91,11 @@ final class SeedWorldgen {
 		List<HolderLookup.RegistryLookup<?>> lookups = TagLoader.buildUpdatedLookups(statics, staticTags);
 
 		RegistryAccess.Frozen worldgen = RegistryDataLoader
+//#if >=26.3
 				.load(resources, lookups, RegistryDataLoader.WORLD_REGISTRIES, Runnable::run).join();
+//#else
+				.load(resources, lookups, RegistryDataLoader.WORLDGEN_REGISTRIES, Runnable::run).join();
+//#endif
 		// These registries are this class's own, so binding their tags is harmless — and
 		// a structure's biome list is a tag, which throws if read before this.
 		TagLoader.loadTagsForExistingRegistries(resources, worldgen).forEach(Registry.PendingTags::apply);
@@ -132,13 +140,20 @@ final class SeedWorldgen {
 		Holder<NoiseGeneratorSettings> settings = access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(settingsKey);
 //#if >=26.4
 		RandomState random = RandomState.createForTesting(access.lookupOrThrow(Registries.NOISE), seed, settings.value());
-//#else
+//#elseif >=26.3
 		RandomState random = RandomState.create(access.lookupOrThrow(Registries.NOISE), seed, settings.value());
+//#else
+		RandomState random = RandomState.create(access, settingsKey, seed);
 //#endif
 		NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(source, settings);
 		// Not createForNormal directly: 26.3 places structures relative to a
 		// dimension origin, which createState derives from the generator itself.
+//#if >=26.3
 		ChunkGeneratorStructureState state = generator.createState(access.lookupOrThrow(Registries.STRUCTURE_SET), random, seed);
+//#else
+		ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForNormal(random, seed, source,
+				access.lookupOrThrow(Registries.STRUCTURE_SET));
+//#endif
 		int minY = settings.value().noiseSettings().minY();
 		LevelHeightAccessor heights = LevelHeightAccessor.create(minY, settings.value().noiseSettings().height());
 		World world = new World(seed, data, source, generator, random, state, heights);

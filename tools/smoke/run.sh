@@ -10,6 +10,7 @@ NEXOMOD_DEV_TOUR=smoke JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-27-openjdk}" \
   timeout 600 gradle runClient --no-daemon -Pnexo_native_skip=true -Pmc="$MC" >"$LOG" 2>&1
 if grep -q "NEXOMOD_SMOKE OK" "$LOG"; then
   echo "smoke OK for $MC"
+  grep -E "sky shader|sky pipeline|Shader.*(error|fail)|Failed to compile" "$LOG" | head -5 | sed 's/^/  note: /'
   rm -f "$LOG"
 else
   echo "smoke FAILED for $MC; see $LOG" >&2

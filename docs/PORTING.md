@@ -105,10 +105,21 @@ that declares the member (`AbstractCycleButtonAccessor`).
 
 ## What older targets give up (26.2 and below)
 
-- **26.2:** no `/locate` or seed generators and no client clock override (both need 26.3 APIs); the rest builds.
-- **26.1.x:** also no GPU sky shader backgrounds (they fall back to the CPU-drawn ones), no 3D skin or cape
-  previews (vanilla's `skin` takes a `PlayerModel` there), no friend-list rebuild on account switch (the friend list
-  does not exist), file dialogs through tinyfd instead of SDL.
-- **1.21.x is not reachable with this layer.** It needs the remapping Loom plugin and mappings, Java 21 class files
-  (this tree compiles `--release 25`), and the whole GUI renders through `GuiGraphics`/`ResourceLocation` APIs that
-  26.1 replaced. That is a separate port, not a `//#if` layer.
+Nothing is dropped any more except what has no equivalent there:
+
+- **26.2 and 26.1.x** keep `/locate`, the seed generators and the client clock override (older worldgen and clock
+  calls sit in `//#else` branches), the GPU sky shader backgrounds (three pipeline builders in `NexoBackdrop`:
+  26.3+, 26.2, 26.1; each falls back to the plain background if its pipeline will not compile), and the 3D skin and
+  cape previews (`NexoCompat.legacyModel` wraps the hand-baked models in a `PlayerModel`, which is what vanilla's
+  GUI draw takes before 26.2; a cape root becomes a player with every part but the cape hidden).
+- File dialogs use tinyfd instead of SDL before 26.3 (SDL arrives with LWJGL 3.4.3).
+- 26.1 has no friend list, so account switches only rebuild the block list there.
+- Smoke runs prove the pipelines build and the mixins apply, not that the pictures look right: the sky shader and
+  the previews on 26.1/26.2 have not been looked at.
+- **1.21.x is not reachable with the `//#if` layer alone.** A spike (a scratch copy built with the remapping Loom
+  plugin, `officialMojangMappings`, `--release 21`, PAL `1.1.13+mc.1.21.11`) resolves and compiles far enough to
+  count: about 1000 distinct errors in the first pass. Most are renames from the 26.1 GUI rewrite (`drawString` /
+  `text`, `drawCenteredString` / `centeredText`, `render` / `extractRenderState`, `renderItem` / `item`), the rest
+  are `java.lang.classfile` (the hot loader needs Java 24+, so it cannot exist on 1.21), chat, clock and debug-entry
+  APIs. It also needs the Loom remap plugin chosen per version, `modImplementation`, a remap pass per jar edition
+  and a refmap for the tactical source set. A separate port, with its own session.

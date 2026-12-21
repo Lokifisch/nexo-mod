@@ -1,4 +1,3 @@
-//#only >=26.3
 package dev.nexoclient.nexomod.tactical.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -7,6 +6,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.client.ClientClockManager;
+//#if <26.3
+import net.minecraft.core.Holder;
+import net.minecraft.world.clock.WorldClock;
+//#endif
 
 import dev.nexoclient.nexomod.tactical.environment.NexoEnvironmentOverride;
 
@@ -37,13 +40,25 @@ import dev.nexoclient.nexomod.tactical.environment.NexoEnvironmentOverride;
  * so it needs the real value. HEAD would have to recompute what it is
  * overriding.
  */
+//#if >=26.3
 @Mixin(ClientClockManager.ClientClockInstance.class)
+//#else
+@Mixin(ClientClockManager.class)
+//#endif
 public class ClientClockOverrideMixin {
+//#if >=26.3
 	@Inject(
 			method = "totalTicks()J",
 			at = @At("RETURN"),
 			cancellable = true)
 	private void nexomod$overrideTimeOfDay(CallbackInfoReturnable<Long> cir) {
+//#else
+	@Inject(
+			method = "getTotalTicks(Lnet/minecraft/core/Holder;)J",
+			at = @At("RETURN"),
+			cancellable = true)
+	private void nexomod$overrideTimeOfDay(Holder<WorldClock> clock, CallbackInfoReturnable<Long> cir) {
+//#endif
 		if (!NexoEnvironmentOverride.timeActive()) {
 			return;
 		}
