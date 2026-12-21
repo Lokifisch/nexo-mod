@@ -24,10 +24,17 @@ import dev.nexoclient.nexomod.zoom.NexoZoom;
  * <p>Returns early when no zoom is active so a player who never binds the key
  * pays one float comparison per frame and nothing else.
  */
+//#if >=26.1
 @Mixin(Camera.class)
 public class CameraZoomMixin {
 	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
 	private void nexomod$applyZoom(CallbackInfoReturnable<Float> cir) {
+//#else
+@Mixin(net.minecraft.client.renderer.GameRenderer.class)
+public class CameraZoomMixin {
+	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
+	private void nexomod$applyZoom(Camera camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> cir) {
+//#endif
 		if (!NexoZoom.active()) {
 			return;
 		}

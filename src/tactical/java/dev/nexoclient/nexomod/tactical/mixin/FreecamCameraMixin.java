@@ -54,8 +54,14 @@ public abstract class FreecamCameraMixin {
 	@Shadow
 	protected abstract void setRotation(float yRot, float xRot);
 
+//#if >=26.1
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
 	private void nexomod$applyFreecam(float partialTicks, CallbackInfo ci) {
+//#else
+	@Inject(method = "setup", at = @At("TAIL"))
+	private void nexomod$applyFreecam(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity,
+			boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
+//#endif
 		if (NexoFreecam.active()) {
 			setRotation(NexoFreecam.yaw(), NexoFreecam.pitch());
 			setPosition(NexoFreecam.renderPosition(partialTicks));

@@ -2,15 +2,12 @@ plugins {
 	// The non-remapping Loom plugin: Minecraft 26.1+ ships unobfuscated, so there are
 	// no mappings and nothing to remap.
 	// Version comes from settings.gradle (versions/<mc>.properties).
-	id 'net.fabricmc.fabric-loom'
+	id 'net.fabricmc.fabric-loom' apply false
+	id 'net.fabricmc.fabric-loom-remap' apply false
 }
 
 version = project.mod_version
 group = project.maven_group
-
-base {
-	archivesName = project.archives_base_name
-}
 
 // ---------------------------------------------------------------------------
 // Which Minecraft this build targets
@@ -34,6 +31,13 @@ def mcTarget = gradle.startParameter.projectProperties.get('mc') ?: file('versio
 def mcProps = new Properties()
 file("versions/${mcTarget}.properties").withInputStream { mcProps.load(it) }
 def mcv = { String key -> mcProps.getProperty(key) }
+// Minecraft 26.1+ is unobfuscated (non-remapping Loom); earlier versions need the remapping one.
+def mcRemap = mcv('remap') == 'true'
+apply plugin: mcRemap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+base {
+	archivesName = project.archives_base_name
+}
 // A build for a non-default Minecraft gets its own file names, so it never overwrites the primary jar.
 def mcIsDefault = mcTarget == file('versions/default').text.trim()
 def jarBase = mcIsDefault ? project.archives_base_name : "${project.archives_base_name}-mc${mcTarget}"
@@ -80,6 +84,68 @@ def legacyGuiRewrites = [
 	[/\.gui\.isHidden\(\)/, '.options.hideGui'],
 	[/import net\.minecraft\.client\.gui\.Hud;/, 'import net.minecraft.client.gui.Gui;'],
 	[/@Mixin\(Hud\.class\)/, '@Mixin(Gui.class)'],
+]
+// Before 26.1 (obfuscated, Mojang names) the GUI draw calls had their old names and the "extract" pass was "render".
+def preUnobfRewrites = [
+	[/\bGuiGraphicsExtractor\b/, 'GuiGraphics'],
+	[/\b(graphics|g)\.text\(/, '$1.drawString('],
+	[/\b(graphics|g)\.centeredText\(/, '$1.drawCenteredString('],
+	[/\b(graphics|g)\.textWithBackdrop\(/, '$1.drawStringWithBackdrop('],
+	[/\b(graphics|g)\.textWithWordWrap\(/, '$1.drawWordWrap('],
+	[/\b(graphics|g)\.itemDecorations\(/, '$1.renderItemDecorations('],
+	[/\b(graphics|g)\.item\(/, '$1.renderItem('],
+	[/\b(graphics|g)\.fakeItem\(/, '$1.renderFakeItem('],
+	[/\b(graphics|g)\.outline\(/, '$1.renderOutline('],
+	[/\b(graphics|g)\.horizontalLine\(/, '$1.hLine('],
+	[/\b(graphics|g)\.verticalLine\(/, '$1.vLine('],
+	[/LogoRenderer;extractRenderState/, 'LogoRenderer;renderLogo'],
+	[/GuiGraphics;text\(/, 'GuiGraphics;drawString('],
+	[/GuiGraphics;centeredText\(/, 'GuiGraphics;drawCenteredString('],
+	// Entity renderers have always been called extractRenderState(entity, state, ...): only the GUI ones changed.
+	[/\bextractRenderState\b(?!\(Lnet\/minecraft\/world\/)/, 'render'],
+	[/\bextractBackground\b/, 'renderBackground'],
+	[/\bextractWidgetRenderState\b/, 'renderWidget'],
+	[/\bextractDefaultSprite\b/, 'renderDefaultSprite'],
+	[/\bextractDefaultLabel\b/, 'renderDefaultLabel'],
+	[/\bextractContents\b/, 'renderContents'],
+	[/\bextractContent\b/, 'renderContent'],
+	[/\bextractScrollingStringOverContents\b/, 'renderScrollingStringOverContents'],
+	[/\bextractTooltip\b/, 'renderTooltip'],
+	[/\bextractPanorama\b/, 'renderPanorama'],
+	[/\bnet\.fabricmc\.fabric\.api\.client\.keymapping\.v1\.KeyMappingHelper\b/, 'net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper'],
+	[/\bKeyMappingHelper\.registerKeyMapping\b/, 'KeyBindingHelper.registerKeyBinding'],
+	[/\bnet\.fabricmc\.fabric\.api\.client\.command\.v2\.ClientCommands\b/, 'net.fabricmc.fabric.api.client.command.v2.ClientCommandManager'],
+	[/\bClientCommands\./, 'ClientCommandManager.'],
+	[/\bnet\.fabricmc\.fabric\.api\.client\.rendering\.v1\.ClientTooltipComponentCallback\b/, 'net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback'],
+	[/\bClientTooltipComponentCallback\b/, 'TooltipComponentCallback'],
+	[/\bPlayerFaceExtractor\b/, 'PlayerFaceRenderer'],
+	[/\.sendOverlayMessage\(([^;]*)\);/, '.displayClientMessage($1, true);'],
+	[/\.sendSystemMessage\(([^;]*)\);/, '.displayClientMessage($1, false);'],
+	[/\.addClientSystemMessage\(/, '.addMessage('],
+	[/\bchunkPos\.z\(\)/, 'chunkPos.z'],
+	[/\bchunkPos\.x\(\)/, 'chunkPos.x'],
+	[/\.getDefaultClockTime\(\)/, '.getDayTime()'],
+	[/\bgraphics\.skin\(/, 'graphics.submitSkinRenderState('],
+	[/\b(center|centre|pos|chunk|chunkPos)\.(x|z)\(\)/, '$1.$2'],
+	[/\.getPos\(\)\.pack\(\)/, '.getPos().toLong()'],
+	[/\bChunkPos\.pack\(/, 'ChunkPos.asLong('],
+	[/\bContainerInput\b/, 'ClickType'],
+	[/\.handleContainerInput\(/, '.handleInventoryMouseClick('],
+	[/\bKeyMappingHelper\b/, 'KeyBindingHelper'],
+	[/\bChunkPos\.containing\(/, 'new ChunkPos('],
+	[/\bextractImage\b/, 'renderImage'],
+	[/\bextractText\b/, 'renderText'],
+	[/\bScreens\.getWidgets\(/, 'Screens.getButtons('],
+	[/\bPlayerFaceRenderer\.render\(/, 'PlayerFaceRenderer.draw('],
+	[/\bVanillaHudElements\.MOB_EFFECTS\b/, 'VanillaHudElements.STATUS_EFFECTS'],
+	[/\bnet\.fabricmc\.fabric\.api\.client\.rendering\.v1\.level\.LevelRenderEvents\b/, 'net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents'],
+	[/\bLevelRenderEvents\.BEFORE_GIZMOS\b/, 'WorldRenderEvents.BEFORE_DEBUG_RENDER'],
+	[/\bimport net\.minecraft\.client\.multiplayer\.chat\.GuiMessageSource;\s*/, ''],
+	[/\bnet\.minecraft\.client\.multiplayer\.chat\.GuiMessage/, 'net.minecraft.client.GuiMessage'],
+	[/Lnet\/minecraft\/client\/multiplayer\/chat\/GuiMessageSource;/, ''],
+	[/net\/minecraft\/client\/multiplayer\/chat\/GuiMessage/, 'net/minecraft/client/GuiMessage'],
+	[/GuiMessageSource source,\s*/, ''],
+	[/interceptAndRecord\(content, source\)/, 'interceptAndRecord(content, null)'],
 ]
 def preprocessJava = { File file ->
 	def out = []
@@ -130,6 +196,9 @@ def preprocessJava = { File file ->
 	// so they are applied here instead of as hundreds of //#if pairs.
 	if (versionCompare(mcTarget, '26.2') < 0) {
 		legacyGuiRewrites.each { text = text.replaceAll(it[0], it[1]) }
+	}
+	if (versionCompare(mcTarget, '26.1') < 0) {
+		preUnobfRewrites.each { text = text.replaceAll(it[0], it[1]) }
 	}
 	return text
 }
@@ -209,6 +278,19 @@ sourceSets {
 		// in this source set compiles as plain Java.
 		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
 		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+}
+
+if (mcRemap) {
+	// Obfuscated Minecraft: Mixin's own annotation processor writes a refmap per source set, which maps the
+	// method names in @Inject strings to the names the game really has. Without it every mixin silently
+	// misses its target. The tactical set needs its own, and its mixin config must name it.
+	loom {
+		mixin {
+			useLegacyMixinAp = true
+			add sourceSets.main, "nexomod-refmap.json"
+			add sourceSets.tactical, "nexomod-tactical-refmap.json"
+		}
 	}
 }
 
@@ -318,7 +400,7 @@ dependencies {
 		// bundled: compile against it, depend on it, and let the launcher install it.
 		compileOnly files(palJar)
 	} else {
-		include(implementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:${mcv('pal_version')}"))
+		include(add(mcRemap ? 'modImplementation' : 'implementation', "com.zigythebird.playeranim:PlayerAnimationLibFabric:${mcv('pal_version')}"))
 		// Its loader-independent half: a separate artifact the Fabric jar does not nest.
 		include(implementation("com.zigythebird.playeranim:PlayerAnimationLibCore:${mcv('pal_version')}"))
 	}
@@ -328,11 +410,16 @@ dependencies {
 	}
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${mcv('minecraft_version')}"
-	// No mappings dependency: Minecraft is unobfuscated from 26.1 onwards.
-	implementation "net.fabricmc:fabric-loader:${mcv('loader_version')}"
+	if (mcRemap) {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${mcv('loader_version')}"
+	} else {
+		// No mappings dependency: Minecraft is unobfuscated from 26.1 onwards.
+		implementation "net.fabricmc:fabric-loader:${mcv('loader_version')}"
+	}
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
-	implementation "net.fabricmc.fabric-api:fabric-api:${mcv('fabric_api_version')}"
+	add(mcRemap ? 'modImplementation' : 'implementation', "net.fabricmc.fabric-api:fabric-api:${mcv('fabric_api_version')}")
 
 	// LAN-over-internet tunnel (see dev.nexoclient.nexomod.lantunnel), adapted
 	// from e4mc. QUIC transport for the tunnel to the relay.
@@ -844,23 +931,35 @@ tasks.register('legitJar', Jar) {
 // Loom itself calls from NonRemappedJarTaskConfiguration; it registers its own
 // uniquely-named processing task, so the include jars get prepared twice (once
 // per jar). That is a few hundred ms of copying, not a rebuild.
-net.fabricmc.loom.configuration.IncludeConfigurations.nestJars(
-		project, tasks.named('legitJar', Jar), configurations.named('include'))
-
-tasks.named('assemble') {
-	dependsOn tasks.named('legitJar')
+if (mcRemap) {
+	// The remapping Loom does its own nesting, and a jar of Mojang names has to be remapped to the names
+	// the game runs with: legitJar becomes the "-dev" input and remapLegitJar writes the real file.
+	tasks.named('legitJar', Jar) { archiveClassifier = 'dev' }
+	def remapLegit = tasks.register('remapLegitJar', net.fabricmc.loom.task.RemapJarTask) {
+		group = 'build'
+		inputFile.set(tasks.named('legitJar', Jar).flatMap { it.archiveFile })
+		archiveBaseName = "${jarBase}-legit"
+		addNestedDependencies = true
+		// Both editions nest the same libraries; take the list the full jar's remap step uses.
+		nestedJars.from(tasks.named('remapJar', net.fabricmc.loom.task.RemapJarTask).map { it.nestedJars })
+	}
+	tasks.named('assemble') { dependsOn remapLegit }
+} else {
+	net.fabricmc.loom.configuration.IncludeConfigurations.nestJars(
+			project, tasks.named('legitJar', Jar), configurations.named('include'))
+	tasks.named('assemble') { dependsOn tasks.named('legitJar') }
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = mcRemap ? 21 : 25
 	it.options.compilerArgs << "-Xmaxerrs" << "5000"
 }
 
 java {
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = mcRemap ? JavaVersion.VERSION_21 : JavaVersion.VERSION_25
+	targetCompatibility = mcRemap ? JavaVersion.VERSION_21 : JavaVersion.VERSION_25
 }
 
 // withSourcesJar() only knows about `main`. The sources jar is published

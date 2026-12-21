@@ -16,6 +16,8 @@ pluginManagement {
 		// The non-remapping Loom plugin: Minecraft 26.1+ ships unobfuscated, so there are
 		// no mappings and nothing to remap.
 		id 'net.fabricmc.fabric-loom' version versionProps.getProperty('loom_version')
+		// Minecraft before 26.1 is obfuscated: its targets (remap=true) use the remapping plugin.
+		id 'net.fabricmc.fabric-loom-remap' version versionProps.getProperty('loom_version')
 	}
 }
 

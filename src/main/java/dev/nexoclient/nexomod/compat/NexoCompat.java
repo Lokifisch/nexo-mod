@@ -78,8 +78,10 @@ public final class NexoCompat {
 	public static void afterExtract(Screen screen, ExtractHook hook) {
 //#if >=26.4
 		ScreenEvents.afterExtract(screen).register((s, graphics) -> hook.draw(s, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
-//#else
+//#elseif >=26.1
 		ScreenEvents.afterExtract(screen).register(hook::draw);
+//#else
+		ScreenEvents.afterRender(screen).register(hook::draw);
 //#endif
 	}
 
@@ -113,8 +115,10 @@ public final class NexoCompat {
 	public static java.util.stream.Stream<net.minecraft.world.item.ItemStack> itemCopies(net.minecraft.world.item.component.ItemContainerContents contents) {
 //#if >=26.3
 		return contents.itemCopies();
-//#else
+//#elseif >=26.1
 		return contents.allItemsCopyStream();
+//#else
+		return contents.stream().map(net.minecraft.world.item.ItemStack::copy);
 //#endif
 	}
 

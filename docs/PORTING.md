@@ -116,10 +116,37 @@ Nothing is dropped any more except what has no equivalent there:
 - 26.1 has no friend list, so account switches only rebuild the block list there.
 - Smoke runs prove the pipelines build and the mixins apply, not that the pictures look right: the sky shader and
   the previews on 26.1/26.2 have not been looked at.
-- **1.21.x is not reachable with the `//#if` layer alone.** A spike (a scratch copy built with the remapping Loom
-  plugin, `officialMojangMappings`, `--release 21`, PAL `1.1.13+mc.1.21.11`) resolves and compiles far enough to
-  count: about 1000 distinct errors in the first pass. Most are renames from the 26.1 GUI rewrite (`drawString` /
-  `text`, `drawCenteredString` / `centeredText`, `render` / `extractRenderState`, `renderItem` / `item`), the rest
-  are `java.lang.classfile` (the hot loader needs Java 24+, so it cannot exist on 1.21), chat, clock and debug-entry
-  APIs. It also needs the Loom remap plugin chosen per version, `modImplementation`, a remap pass per jar edition
-  and a refmap for the tactical source set. A separate port, with its own session.
+
+## 1.21.11 (remapped target, `-Pmc=1.21.11`)
+
+The one obfuscated target. `versions/1.21.11.properties` sets `remap=true`, which makes `build.gradle`:
+
+- apply `net.fabricmc.fabric-loom-remap` instead of the non-remapping plugin (both are declared `apply false`),
+  with `mappings loom.officialMojangMappings()`, `modImplementation` for the loader, Fabric API and PAL, and
+  `--release 21`;
+- turn on the legacy Mixin annotation processor with one refmap per source set (`nexomod-refmap.json`,
+  `nexomod-tactical-refmap.json`), which Loom then names in each mixin config;
+- remap the legit jar too (`legitJar` becomes the `-dev` input of `remapLegitJar`, which takes the nested-library
+  list from `remapJar`);
+- run `preUnobfRewrites` over the preprocessed source: the GUI draw calls and `extractX` methods get their pre-26.1
+  names (`drawString`, `renderItem`, `render`, `renderWidget`...), fabric API classes their old names
+  (`KeyBindingHelper`, `ClientCommandManager`, `TooltipComponentCallback`, `WorldRenderEvents`), and `ChunkPos`
+  record accessors become fields. Entity renderers keep `extractRenderState`.
+
+What it gives up or changes there (`mixins_exclude` and `//#if <26.1` branches):
+
+- **No hot loader** (`hotload/` is a stub; it needs `java.lang.classfile`, Java 24+): the mod store installs for
+  the next start.
+- **No `/locate` or seed generators**: they are the 26.x generators and a 1.21.11 world needs different ones.
+- **Fullbright** reaches vanilla's "Bright" (gamma 1.0), not past it: the lightmap is filled from the gamma option
+  and 1.21.11 has no state object to overwrite.
+- **Chat** loses the player-versus-system source (`GuiMessageSource` is 26.1+): the sender hint alone decides.
+- **Compact chat** drops an entry's wrapped lines by their end-of-entry flag, since a line no longer knows its message.
+- **F3 targeted block and fluid** run vanilla's entry into a buffer and shift the coordinate header, instead of
+  subclassing it.
+- The DebugScreenEntries swap is the `<26.4` registration path (`install()`), not the mixin.
+
+Checked 2026-12-21: both jars build, `verify_mixins.py --mc 1.21.11 --minecraft-jar <named jar>` resolves all 74
+selectors, `tools/smoke/run.sh 1.21.11` passes in the dev client. **Not checked:** a jar from `build/libs` run in a
+real launcher instance (the refmap is what makes the production jar work), the sky shader and the previews, anything
+by playing. Pass `--minecraft-jar` to the verifier here: its default jar is the unobfuscated one.

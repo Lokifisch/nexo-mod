@@ -1,6 +1,8 @@
 package dev.nexoclient.nexomod.chat;
 
+//#if >=26.1
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+//#endif
 import net.minecraft.network.chat.Component;
 
 import dev.nexoclient.nexomod.nativecore.NexoNative;
@@ -102,7 +104,7 @@ public final class NexoChatCapture {
 	 * server announcements.
 	 */
 	private static String senderFor(GuiMessageSource source) {
-		if (source == GuiMessageSource.PLAYER && senderHint != null) {
+		if ((source == GuiMessageSource.PLAYER || source == null) && senderHint != null) {
 			return senderHint;
 		}
 		return source == GuiMessageSource.SYSTEM_CLIENT

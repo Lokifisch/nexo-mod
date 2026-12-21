@@ -14,10 +14,13 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //#endif
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-//#else
+//#elseif >=26.1
 import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.CompareOp;
+//#else
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
 //#endif
 
 import net.minecraft.client.Minecraft;
@@ -732,7 +735,7 @@ public final class NexoBackdrop {
 					builder.withColorTargetState(i, targets[i]);
 				}
 			}
-//#else
+//#elseif >=26.1
 			// 26.1: a pipeline is plain GLSL plus named samplers and uniform blocks; copy vanilla's.
 			RenderPipeline.Builder builder = RenderPipeline.builder()
 					.withLocation(Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, location))
@@ -744,6 +747,33 @@ public final class NexoBackdrop {
 					.withColorTargetState(colorTargets.getColorTargetState())
 					.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS,
 							base.getDepthStencilState() != null && base.getDepthStencilState().writeDepth()));
+			for (String sampler : base.getSamplers()) {
+				builder.withSampler(sampler);
+			}
+			for (RenderPipeline.UniformDescription uniform : base.getUniforms()) {
+				if (uniform.textureFormat() == null) {
+					builder.withUniform(uniform.name(), uniform.type());
+				} else {
+					builder.withUniform(uniform.name(), uniform.type(), uniform.textureFormat());
+				}
+			}
+//#else
+			// 1.21.11: the same shape as 26.1, with the depth test and blend as separate switches.
+			RenderPipeline.Builder builder = RenderPipeline.builder()
+					.withLocation(Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, location))
+					.withVertexShader(base.getVertexShader())
+					.withFragmentShader(SKY_SHADER)
+					.withVertexFormat(base.getVertexFormat(), base.getVertexFormatMode())
+					.withPolygonMode(base.getPolygonMode())
+					.withCull(base.isCull())
+					.withColorWrite(colorTargets.isWriteColor(), colorTargets.isWriteAlpha())
+					.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+					.withDepthWrite(base.isWriteDepth());
+			if (colorTargets.getBlendFunction().isPresent()) {
+				builder.withBlend(colorTargets.getBlendFunction().get());
+			} else {
+				builder.withoutBlend();
+			}
 			for (String sampler : base.getSamplers()) {
 				builder.withSampler(sampler);
 			}

@@ -7,7 +7,9 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 
 import net.minecraft.client.Minecraft;
+//#if >=26.1
 import net.minecraft.client.gui.components.debug.DebugEntryLookingAt;
+//#endif
 import net.minecraft.client.gui.components.debug.DebugEntryPosition;
 import net.minecraft.client.gui.components.debug.DebugEntrySectionPosition;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
@@ -67,7 +69,7 @@ public final class ObfuscatedDebugEntries {
 		if (key == DebugScreenEntries.LOOKING_AT_BLOCK_TAGS) return mark("LOOKING_AT_BLOCK_TAGS", new ObscuredTargetedBlockTags());
 		if (key == DebugScreenEntries.LOOKING_AT_FLUID_TAGS) return mark("LOOKING_AT_FLUID_TAGS", new ObscuredTargetedFluidTags());
 		return vanilla;
-//#else
+//#elseif >=26.1
 	static void install() {
 		DebugScreenEntries.register(DebugScreenEntries.PLAYER_POSITION, mark("PLAYER_POSITION", new ObscuredPosition()));
 		DebugScreenEntries.register(DebugScreenEntries.PLAYER_SECTION_POSITION, mark("PLAYER_SECTION_POSITION", new ObscuredSectionPosition()));
@@ -75,12 +77,22 @@ public final class ObfuscatedDebugEntries {
 		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_STATE, mark("LOOKING_AT_FLUID_STATE", new ObscuredTargetedFluid()));
 		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_TAGS, mark("LOOKING_AT_BLOCK_TAGS", new ObscuredTargetedBlockTags()));
 		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_TAGS, mark("LOOKING_AT_FLUID_TAGS", new ObscuredTargetedFluidTags()));
+//#else
+	static void install() {
+		DebugScreenEntries.register(DebugScreenEntries.PLAYER_POSITION, mark("PLAYER_POSITION", new ObscuredPosition()));
+		DebugScreenEntries.register(DebugScreenEntries.PLAYER_SECTION_POSITION, mark("PLAYER_SECTION_POSITION", new ObscuredSectionPosition()));
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK, mark("LOOKING_AT_BLOCK_STATE", new ObscuredLookingAt(false)));
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID, mark("LOOKING_AT_FLUID_STATE", new ObscuredLookingAt(true)));
 //#endif
 	}
 
 	/** How many of the position-printing entries were replaced by the obscuring ones. */
 	private static final java.util.Set<String> swapped = java.util.concurrent.ConcurrentHashMap.newKeySet();
+//#if >=26.1
 	private static final int EXPECTED = 6;
+//#else
+	private static final int EXPECTED = 4;
+//#endif
 
 	private static DebugScreenEntry mark(String key, DebugScreenEntry entry) {
 		swapped.add(key);
@@ -181,6 +193,56 @@ public final class ObfuscatedDebugEntries {
 		}
 	}
 
+//#if <26.1
+	/**
+	 * Before 26.1 vanilla has one entry per target kind and no hook to subclass, so this runs the
+	 * vanilla entry into a buffer, then prints the buffer with the coordinate header shifted. With
+	 * the bedrock floor on, a target at or below it reports bedrock (or nothing, for fluid), as
+	 * the disguised chunk meshes do.
+	 */
+	private static final class ObscuredLookingAt implements DebugScreenEntry {
+		private final DebugScreenEntry vanilla;
+		private final boolean fluid;
+
+		ObscuredLookingAt(boolean fluid) {
+			this.fluid = fluid;
+			this.vanilla = fluid ? new net.minecraft.client.gui.components.debug.DebugEntryLookingAtFluid()
+					: new net.minecraft.client.gui.components.debug.DebugEntryLookingAtBlock();
+		}
+
+		@Override
+		public void display(DebugScreenDisplayer displayer, Level level, LevelChunk clientChunk, LevelChunk serverChunk) {
+			net.minecraft.world.phys.HitResult hit = null;
+			Entity camera = Minecraft.getInstance().getCameraEntity();
+			if (camera != null) hit = camera.pick(20.0, 0.0F, fluid);
+			if (!(hit instanceof net.minecraft.world.phys.BlockHitResult block)
+					|| hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+				vanilla.display(displayer, level, clientChunk, serverChunk);
+				return;
+			}
+			BlockPos pos = block.getBlockPos();
+			boolean lie = CoordObfuscator.bedrockFloorActive() && pos.getY() <= CoordObfuscator.BEDROCK_FLOOR_MAX_Y;
+			List<String> lines = new java.util.ArrayList<>();
+			vanilla.display(new DebugScreenDisplayer() {
+				@Override public void addPriorityLine(String line) { lines.add(line); }
+				@Override public void addLine(String line) { lines.add(line); }
+				@Override public void addToGroup(net.minecraft.resources.Identifier group, java.util.Collection<String> all) { lines.addAll(all); }
+				@Override public void addToGroup(net.minecraft.resources.Identifier group, String line) { lines.add(line); }
+			}, level, clientChunk, serverChunk);
+			if (lines.isEmpty()) return;
+			// Fails closed: a header this cannot rewrite is not printed, whatever it says.
+			if (CoordObfuscator.active() && !lines.get(0).contains(": ")) return;
+			obscureTargetHeader(lines, 0, pos);
+			if (lie) {
+				String header = lines.get(0);
+				lines.clear();
+				lines.add(header);
+				if (!fluid && !disguiseBlock(level.getBlockState(pos), pos).isAir()) lines.add("minecraft:bedrock");
+			}
+			lines.forEach(displayer::addLine);
+		}
+	}
+//#else
 	private static final class ObscuredTargetedBlock extends DebugEntryLookingAt.BlockStateInfo {
 		@Override
 //#if >=26.4
@@ -239,6 +301,7 @@ public final class ObfuscatedDebugEntries {
 			return disguiseFluid(super.getInstance(level, pos), pos);
 		}
 	}
+//#endif
 
 	/** Mirrors {@code BedrockFloorDisguiseMixin} so F3 matches the disguised chunk meshes. */
 	private static BlockState disguiseBlock(BlockState real, BlockPos pos) {

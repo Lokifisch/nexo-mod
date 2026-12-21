@@ -1,3 +1,4 @@
+//#only >=26.1
 package dev.nexoclient.nexomod.hotload;
 
 import java.lang.invoke.*;

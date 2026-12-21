@@ -1,5 +1,36 @@
 package dev.nexoclient.nexomod.tactical.mixin;
 
+//#if <26.1
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
+
+import dev.nexoclient.nexomod.tactical.environment.NexoEnvironmentOverride;
+
+/**
+ * Pins the client's idea of the time of day on 1.21.x, where the clock is {@code Level.getDayTime()}.
+ * That method is shared with the server, so this only answers for a {@link ClientLevel}: the
+ * integrated server's own level, and everything it derives from the time, keeps the real value.
+ */
+@Mixin(Level.class)
+public class ClientClockOverrideMixin {
+	@Inject(method = "getDayTime()J", at = @At("RETURN"), cancellable = true)
+	private void nexomod$overrideTimeOfDay(CallbackInfoReturnable<Long> cir) {
+		if (!((Object) this instanceof ClientLevel) || !NexoEnvironmentOverride.timeActive()) {
+			return;
+		}
+		long real = cir.getReturnValue();
+		long adjusted = NexoEnvironmentOverride.applyTime(real);
+		if (adjusted != real) {
+			cir.setReturnValue(adjusted);
+		}
+	}
+}
+//#else
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -69,3 +100,4 @@ public class ClientClockOverrideMixin {
 		}
 	}
 }
+//#endif

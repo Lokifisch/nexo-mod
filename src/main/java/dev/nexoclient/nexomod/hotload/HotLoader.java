@@ -1,3 +1,27 @@
+//#if <26.1
+package dev.nexoclient.nexomod.hotload;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+/** Live loading needs java.lang.classfile (Java 24+); the Java 21 build installs on the next start only. */
+public final class HotLoader {
+	private HotLoader() {}
+
+	public record Muted(int silenced, int left) {}
+
+	public static boolean unloaded(Path mod) { return false; }
+	public static boolean dirty() { return false; }
+	public static CompletableFuture<Void> load(Path mod, String sha512) {
+		return CompletableFuture.failedFuture(new UnsupportedOperationException("Live loading needs Minecraft 26.1 or newer"));
+	}
+	public static boolean unload(Path mod) { return false; }
+	public static Muted mute(Path mod) { return null; }
+	public static void checkSet(List<Path> jars) {}
+	public static String wrongPlatform(Path jar) { return null; }
+}
+//#else
 package dev.nexoclient.nexomod.hotload;
 
 import java.io.IOException;
@@ -1050,3 +1074,5 @@ public final class HotLoader {
 		client.options.load();
 	}
 }
+
+//#endif

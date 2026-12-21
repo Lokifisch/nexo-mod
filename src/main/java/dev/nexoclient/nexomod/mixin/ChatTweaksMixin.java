@@ -67,7 +67,13 @@ public abstract class ChatTweaksMixin {
 			GuiMessage prev = allMessages.isEmpty() ? null : allMessages.getFirst();
 			if (prev != null && prev.content() == nexomod$lastAdded && plain.equals(nexomod$lastPlain)) {
 				allMessages.removeFirst();
+//#if >=26.1
 				trimmedMessages.removeIf(line -> line.parent() == prev);
+//#else
+				// A line no longer knows its message here; an entry's lines sit at the head, its last one flagged.
+				if (!trimmedMessages.isEmpty()) trimmedMessages.removeFirst();
+				while (!trimmedMessages.isEmpty() && !trimmedMessages.getFirst().endOfEntry()) trimmedMessages.removeFirst();
+//#endif
 				nexomod$repeat++;
 				result = Component.empty().append(content)
 						.append(Component.literal(" (x" + nexomod$repeat + ")").withStyle(net.minecraft.ChatFormatting.GRAY));
