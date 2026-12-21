@@ -1,3 +1,4 @@
+//#only >=1.21.11
 package dev.nexoclient.nexomod.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

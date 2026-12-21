@@ -147,6 +147,37 @@ def preUnobfRewrites = [
 	[/GuiMessageSource source,\s*/, ''],
 	[/interceptAndRecord\(content, source\)/, 'interceptAndRecord(content, null)'],
 ]
+// 1.21.11 renamed ResourceLocation to Identifier; everything before it still says ResourceLocation.
+def pre12111Rewrites = [
+	[/\bnet\.minecraft\.resources\.Identifier\b/, 'net.minecraft.resources.ResourceLocation'],
+	[/Lnet\/minecraft\/resources\/Identifier;/, 'Lnet/minecraft/resources/ResourceLocation;'],
+	[/\bIdentifier\b/, 'ResourceLocation'],
+	[/\.identifier\(\)/, '.location()'],
+	[/\bnet\.minecraft\.util\.Util\b/, 'net.minecraft.Util'],
+	[/\bnet\.minecraft\.client\.model\.player\.PlayerModel\b/, 'net.minecraft.client.model.PlayerModel'],
+	[/\bnet\.minecraft\.client\.renderer\.rendertype\.RenderTypes\b/, 'net.minecraft.client.renderer.RenderType'],
+	[/\bRenderTypes\b/, 'RenderType'],
+	[/\bCycleButton\.(<[^>(]*>)?builder\(/, 'dev.nexoclient.nexomod.compat.NexoCycle.$1builder('],
+	[/\bCycleButton\.booleanBuilder\(/, 'dev.nexoclient.nexomod.compat.NexoCycle.booleanBuilder('],
+	[/\brenderContents\(/, 'renderWidget('],
+	[/\.renderOutline\(/, '.submitOutline('],
+	[/\bButton\.Plain\b/, 'Button'],
+	[/\bResourceKey::identifier\b/, 'ResourceKey::location'],
+	[/\bclient\.debugEntries\.isOverlayVisible\(\)/, 'client.debugEntries.isF3Visible()'],
+	[/\bclient\.debugEntries\.setOverlayVisible\(/, 'client.debugEntries.setF3Visible('],
+	[/\bclient\.screen\.resize\(client\.getWindow/, 'client.screen.resize(client, client.getWindow'],
+	[/\bisOverlayVisible\(\)/, 'isF3Visible()'],
+	[/"toggleDebugOverlay"/, '"toggleF3Visible"'],
+	[/\bscreen\.resize\(width, height\)/, 'screen.resize(net.minecraft.client.Minecraft.getInstance(), width, height)'],
+	[/public void resize\(int width, int height\)/, 'public void resize(net.minecraft.client.Minecraft nexoMc, int width, int height)'],
+	[/\bnet\.minecraft\.gizmos\./, 'dev.nexoclient.nexomod.compat.gizmos.'],
+]
+// Fabric API moved WorldRenderEvents into a `world` package in the 1.21.10 builds.
+def pre12110Rewrites = [
+	// Before 1.21.10 there is no WorldRenderEvents to hook; with the gizmo stubs these overlays draw nothing anyway.
+	[/import net\.fabricmc\.fabric\.api\.client\.rendering\.v1\.world\.WorldRenderEvents;/, ''],
+	[/WorldRenderEvents\.BEFORE_DEBUG_RENDER\.register\(context -> render\(\)\);/, ''],
+]
 def preprocessJava = { File file ->
 	def out = []
 	// One frame per open //#if: [parentEmits, taken, emitting]. Blocks may nest.
@@ -199,6 +230,12 @@ def preprocessJava = { File file ->
 	}
 	if (versionCompare(mcTarget, '26.1') < 0) {
 		preUnobfRewrites.each { text = text.replaceAll(it[0], it[1]) }
+	}
+	if (versionCompare(mcTarget, '1.21.11') < 0) {
+		pre12111Rewrites.each { text = text.replaceAll(it[0], it[1]) }
+	}
+	if (versionCompare(mcTarget, '1.21.10') < 0) {
+		pre12110Rewrites.each { text = text.replaceAll(it[0], it[1]) }
 	}
 	return text
 }
@@ -351,6 +388,7 @@ repositories {
 			includeGroup 'com.zigythebird.playeranim'
 			includeGroup 'org.redlance.common-utils'
 			includeGroup 'org.redlance.mochafloats'
+			includeGroup 'com.zigythebird' // mochafloats, for the 1.1.x PAL builds
 		}
 	}
 }

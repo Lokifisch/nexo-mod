@@ -140,7 +140,11 @@ public final class NexoCombatAssist {
 
 	private static boolean isArmed(Player other) {
 		ItemStack held = other.getMainHandItem();
+//#if >=1.21.11
 		return held.is(ItemTags.SWORDS) || held.is(ItemTags.AXES) || held.is(ItemTags.SPEARS)
+//#else
+		return held.is(ItemTags.SWORDS) || held.is(ItemTags.AXES)
+//#endif
 				|| held.is(Items.MACE) || held.is(Items.BOW) || held.is(Items.CROSSBOW) || held.is(Items.TRIDENT);
 	}
 

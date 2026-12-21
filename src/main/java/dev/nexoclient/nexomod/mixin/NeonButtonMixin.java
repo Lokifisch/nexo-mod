@@ -8,6 +8,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#if <1.21.11
+import net.minecraft.client.gui.GuiGraphics;
+//#endif
 import net.minecraft.client.gui.components.AbstractButton;
 
 import dev.nexoclient.nexomod.hud.NexoHudVisibility;
@@ -27,6 +30,25 @@ import dev.nexoclient.nexomod.screen.NexoRowRenderer;
  */
 @Mixin(AbstractButton.class)
 public abstract class NeonButtonMixin {
+//#if <1.21.11
+	// 1.21.10 has no separate sprite method: renderWidget draws the sprite with one blitSprite call, so that call is wrapped.
+	@com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "renderWidget", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/ResourceLocation;IIIII)V"))
+	private void nexomod$neonSprite(GuiGraphics graphics, com.mojang.blaze3d.pipeline.RenderPipeline pipeline,
+			net.minecraft.resources.ResourceLocation sprite, int x, int y, int w, int h, int color,
+			com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+		if (!NexoHudVisibility.skinActiveNow()) {
+			original.call(graphics, pipeline, sprite, x, y, w, h, color);
+			return;
+		}
+		AbstractButton self = (AbstractButton) (Object) this;
+		if (NexoRowRenderer.isFlat(self)) {
+			NexoRowRenderer.flatBox(graphics, x, y, x + w, y + h, self.active, NexoCompat.hot(self));
+		} else {
+			NexoButtonRenderer.draw(graphics, x, y, x + w, y + h, self.active, NexoCompat.hot(self));
+		}
+	}
+//#else
 	@Inject(method = "extractDefaultSprite", at = @At("HEAD"), cancellable = true)
 	private void nexomod$neonSprite(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (!NexoHudVisibility.skinActiveNow()) {
@@ -44,4 +66,5 @@ public abstract class NeonButtonMixin {
 
 		ci.cancel();
 	}
+//#endif
 }

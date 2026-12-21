@@ -29,7 +29,9 @@ import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.ServerStatusPinger;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
+//#if >=1.21.11
 import net.minecraft.server.network.EventLoopGroupHolder;
+//#endif
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -346,7 +348,11 @@ public final class NexoTitleExtras {
 					return;
 				}
 				try {
+//#if >=1.21.11
 					state.pinger.pingServer(data, () -> {}, () -> {}, EventLoopGroupHolder.remote(mc.options.useNativeTransport()));
+//#else
+					state.pinger.pingServer(data, () -> {}, () -> {});
+//#endif
 				} catch (Exception e) {
 					data.ping = -1L;
 				}

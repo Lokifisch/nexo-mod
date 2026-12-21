@@ -150,3 +150,26 @@ Checked 2026-12-21: both jars build, `verify_mixins.py --mc 1.21.11 --minecraft-
 selectors, `tools/smoke/run.sh 1.21.11` passes in the dev client. **Not checked:** a jar from `build/libs` run in a
 real launcher instance (the refmap is what makes the production jar work), the sky shader and the previews, anything
 by playing. Pass `--minecraft-jar` to the verifier here: its default jar is the unobfuscated one.
+
+## 1.21.10 and 1.21.9 (`-Pmc=1.21.10`, `-Pmc=1.21.9`)
+
+Same remap setup as 1.21.11, plus `pre12111Rewrites` (and `pre12110Rewrites` for 1.21.9) in `build.gradle`:
+`Identifier`->`ResourceLocation`, `Util`/`PlayerModel`/`RenderTypes` packages, `CycleButton.builder` through
+`compat/NexoCycle`, `renderContents`->`renderWidget`, `Screen.resize(Minecraft,...)`, F3 visibility
+(`isF3Visible`/`toggleF3Visible`). What these two give up, beyond the 1.21.11 list:
+
+- **Nothing draws through gizmos.** 1.21.11 introduced them; `compat/gizmos` is a set of no-op stubs. TNT timer, ore
+  highlight, chunk border, light overlay, trajectory, bedrock finder and damage numbers are therefore inert (they
+  compile and register nothing visible). On 1.21.9 there is also no `WorldRenderEvents`, so their hooks are dropped.
+- **No themed sliders, cycle buttons or button rows, and no No-Render hitbox** (`mixins_exclude`: `NeonSliderMixin`,
+  `NexoCycleButtonMixin`, `NexoPlainButtonMixin`, `NoRenderHitboxMixin`). Plain buttons are themed by wrapping
+  `blitSprite` in `AbstractButton.renderWidget` (`NeonButtonMixin`, `<1.21.11` branch).
+- Spears are not in the armed-player check (no `ItemTags.SPEARS`); the title card's server ping uses the old
+  `pingServer` signature.
+
+Checked 2026-12-21: compile, `verify_mixins.py` (0 errors) and `tools/smoke/run.sh` pass for both. Not checked: real
+launcher run, the PAL pin (`1.1.3+mc.1.21.9`, used for both), anything by playing.
+
+**1.21.8 and older are not supported.** Trying 1.21.8 (no properties file kept): 1.21.9 introduced
+`Avatar`, `net.minecraft.client.input`, `SubmitNodeCollector`/`AvatarRenderState` and the debug-screen components
+package that the code uses, so going lower is a separate port (about 110 errors at first count), not a rewrite rule.

@@ -59,7 +59,11 @@ public abstract class FreecamCameraMixin {
 	private void nexomod$applyFreecam(float partialTicks, CallbackInfo ci) {
 //#else
 	@Inject(method = "setup", at = @At("TAIL"))
+//#if >=1.21.11
 	private void nexomod$applyFreecam(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity,
+//#else
+	private void nexomod$applyFreecam(net.minecraft.world.level.BlockGetter level, net.minecraft.world.entity.Entity entity,
+//#endif
 			boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
 //#endif
 		if (NexoFreecam.active()) {
