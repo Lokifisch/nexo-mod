@@ -1,0 +1,84 @@
+package dev.nexoclient.nexomod.compat;
+
+import java.util.function.Predicate;
+
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+
+/**
+ * The one place where a Minecraft call that changed between the versions we build for is spelled
+ * both ways. Call sites use these instead of their own {@code //#if}; the next break touches this file.
+ * What stays at the call sites is only what cannot be wrapped: the signatures of overridden methods.
+ */
+public final class NexoCompat {
+	private NexoCompat() {
+	}
+
+	/** Hovered by the mouse or focused by the keyboard. */
+	public static boolean hot(AbstractWidget widget) {
+//#if >=26.4
+		return widget.isHovered() || widget.isFocused();
+//#else
+		return widget.isHoveredOrFocused();
+//#endif
+	}
+
+	public static void setVisible(AbstractWidget widget, boolean visible) {
+//#if >=26.4
+		widget.setVisible(visible);
+//#else
+		widget.visible = visible;
+//#endif
+	}
+
+	/** The UI sounds we play. The constants' type differs per version, so call sites name one, not the constant. */
+	public enum UiSound {
+		UI_BUTTON_CLICK, NOTE_BLOCK_PLING, NOTE_BLOCK_BELL, AMETHYST_BLOCK_CHIME
+	}
+
+	/** A UI sound at full volume. */
+	public static SimpleSoundInstance uiSound(UiSound sound, float pitch) {
+		Holder<SoundEvent> event = switch (sound) {
+			case UI_BUTTON_CLICK -> SoundEvents.UI_BUTTON_CLICK;
+			case NOTE_BLOCK_PLING -> SoundEvents.NOTE_BLOCK_PLING;
+			case NOTE_BLOCK_BELL -> SoundEvents.NOTE_BLOCK_BELL;
+			case AMETHYST_BLOCK_CHIME -> Holder.direct(SoundEvents.AMETHYST_BLOCK_CHIME);
+		};
+//#if >=26.4
+		return SimpleSoundInstance.forUI(event, pitch, 1.0F);
+//#else
+		return SimpleSoundInstance.forUI(event, pitch);
+//#endif
+	}
+
+	/** For {@code .requires(...)}: operators and singleplayer owners (game master level). */
+	public static Predicate<CommandSourceStack> gamemaster() {
+//#if >=26.4
+		return Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER));
+//#else
+		return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+//#endif
+	}
+
+	@FunctionalInterface
+	public interface ExtractHook {
+		void draw(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick);
+	}
+
+	/** Runs after the screen has drawn, with the mouse position and partial tick on every version. */
+	public static void afterExtract(Screen screen, ExtractHook hook) {
+//#if >=26.4
+		ScreenEvents.afterExtract(screen).register((s, graphics) -> hook.draw(s, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
+//#else
+		ScreenEvents.afterExtract(screen).register(hook::draw);
+//#endif
+	}
+}

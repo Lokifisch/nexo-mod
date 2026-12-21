@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.mixin;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -110,11 +112,7 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 				// red count and the green NEW) ride on their button, see below;
 				// everything else of Essential's joins the bottom row.
 				if (name.endsWith("UIPlayerProxy")) {
-//#if >=26.4
-					widget.setVisible(false);
-//#else
-					widget.visible = false;
-//#endif
+					NexoCompat.setVisible(widget, false);
 				} else if (name.endsWith("NoticeFlagProxy")) {
 					flags.add(widget);
 				} else {

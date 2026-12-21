@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.store;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -49,11 +51,7 @@ final class Switch extends AbstractButton {
 		int x = getX(), y = getY();
 		// Lightness differs as well as hue, so on and off read without colour.
 		int track = on ? NexoStyle.mix(NexoStyle.INK, NexoStyle.ACCENT, 0.45F) : NexoStyle.FIELD;
-//#if >=26.4
-		int edge = (isHovered() || isFocused()) ? NexoStyle.TEXT_PRIMARY : on ? NexoStyle.ACCENT : NexoStyle.CONTROL;
-//#else
-		int edge = isHoveredOrFocused() ? NexoStyle.TEXT_PRIMARY : on ? NexoStyle.ACCENT : NexoStyle.CONTROL;
-//#endif
+		int edge = NexoCompat.hot(this) ? NexoStyle.TEXT_PRIMARY : on ? NexoStyle.ACCENT : NexoStyle.CONTROL;
 		NexoShapes.outlined(graphics, x, y, x + WIDTH, y + HEIGHT, track, edge, HEIGHT / 2);
 		int size = HEIGHT - 6;
 //#if >=26.4

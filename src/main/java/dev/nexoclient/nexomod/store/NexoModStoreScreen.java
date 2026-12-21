@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.store;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -842,11 +844,7 @@ public final class NexoModStoreScreen extends Screen {
 			if (selected) {
 				graphics.fill(x, y, x + getWidth(), y + getHeight(), NexoStyle.mix(NexoStyle.INK, NexoStyle.ACCENT, 0.18F));
 				graphics.fill(x, y + getHeight() - 2, x + getWidth(), y + getHeight(), NexoStyle.ACCENT);
-//#if >=26.4
-			} else if ((isHovered() || isFocused())) {
-//#else
-			} else if (isHoveredOrFocused()) {
-//#endif
+			} else if (NexoCompat.hot(this)) {
 				graphics.fill(x, y, x + getWidth(), y + getHeight(), NexoStyle.RAISED);
 			}
 			graphics.centeredText(net.minecraft.client.Minecraft.getInstance().font, getMessage(), x + getWidth() / 2,

@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.lantunnel;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -67,11 +69,7 @@ public final class LanTunnel {
 
 	public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("nexolan")
-//#if >=26.4
-				.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
-//#else
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-//#endif
+				.requires(NexoCompat.gamemaster())
 				.then(Commands.literal("stop").executes(ctx -> {
 					LanTunnelSession activeSession = session;
 					if (activeSession != null && activeSession.state != LanTunnelSession.State.STOPPED) {

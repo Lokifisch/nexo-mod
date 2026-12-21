@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.screen;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -256,11 +258,7 @@ public class NexoQolOverlayScreen extends Screen {
 		int limit = x1 - TAB_HEIGHT - TAB_GAP;
 		for (NexoIconButton tab : tabs) {
 			tab.setPosition(x, y);
-//#if >=26.4
-			tab.setVisible(x + TAB_HEIGHT <= limit);
-//#else
-			tab.visible = x + TAB_HEIGHT <= limit;
-//#endif
+			NexoCompat.setVisible(tab, x + TAB_HEIGHT <= limit);
 			x += TAB_HEIGHT + TAB_GAP;
 		}
 		closeButton.setPosition(x1 - TAB_HEIGHT, y);

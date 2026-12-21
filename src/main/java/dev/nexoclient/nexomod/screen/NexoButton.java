@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.screen;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -50,11 +52,7 @@ public class NexoButton extends AbstractButton {
 			}
 		}
 
-//#if >=26.4
-		NexoButtonRenderer.draw(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), active, (isHovered() || isFocused()));
-//#else
-		NexoButtonRenderer.draw(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), active, isHoveredOrFocused());
-//#endif
+		NexoButtonRenderer.draw(graphics, getX(), getY(), getX() + getWidth(), getY() + getHeight(), active, NexoCompat.hot(this));
 
 		int textColor = active ? NexoStyle.TEXT_PRIMARY : NexoStyle.TEXT_DISABLED;
 		graphics.centeredText(Minecraft.getInstance().font, getMessage(), getX() + getWidth() / 2, getY() + (getHeight() - 8) / 2, textColor);

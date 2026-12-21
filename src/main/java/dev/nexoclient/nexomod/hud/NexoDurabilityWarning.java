@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.hud;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -55,11 +57,7 @@ public final class NexoDurabilityWarning {
 				warned.remove(slot);
 			} else if (left <= WARN_PERCENT && warned.add(slot)) {
 				player.sendOverlayMessage(Component.translatable("nexomod.durability.warning", stack.getHoverName()));
-//#if >=26.4
-				client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.0F, 1.0F));
-//#else
-				client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.0F));
-//#endif
+				client.getSoundManager().play(NexoCompat.uiSound(NexoCompat.UiSound.NOTE_BLOCK_BELL, 1.0F));
 			}
 		}
 	}

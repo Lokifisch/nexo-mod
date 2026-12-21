@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.screen;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -106,11 +108,7 @@ public class AccountRowWidget extends AbstractButton {
 		if (isCurrent) {
 			graphics.fill(x0, y0, x1, y1, NexoStyle.PANEL_BG_RAISED);
 			graphics.fill(x0, y0, x0 + 2, y1, NexoStyle.TEXT_ACTIVE_ACCENT);
-//#if >=26.4
-		} else if ((isHovered() || isFocused())) {
-//#else
-		} else if (isHoveredOrFocused()) {
-//#endif
+		} else if (NexoCompat.hot(this)) {
 			graphics.fill(x0, y0, x1, y1, NexoStyle.PANEL_BG_RAISED);
 			graphics.fill(x0, y0, x0 + 2, y1, NexoStyle.BORDER_DIM);
 		}

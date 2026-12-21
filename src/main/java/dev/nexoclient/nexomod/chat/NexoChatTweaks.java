@@ -155,12 +155,7 @@ public final class NexoChatTweaks {
 			boolean own = plain.matches("(?i)^(\\[[^\\]]*\\]\\s*)*<?" + quoted + ">?\\s*[:»>].*");
 			if (mentioned && !own) {
 				result = Component.empty().withStyle(ChatFormatting.GOLD).append(result);
-				client.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance
-//#if >=26.4
-						.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING, 1.0F, 1.0F));
-//#else
-						.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING, 1.0F));
-//#endif
+				client.getSoundManager().play(dev.nexoclient.nexomod.compat.NexoCompat.uiSound(dev.nexoclient.nexomod.compat.NexoCompat.UiSound.NOTE_BLOCK_PLING, 1.0F));
 			}
 		}
 		if (copyClick) {

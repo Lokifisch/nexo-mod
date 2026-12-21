@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.screen;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -53,11 +55,7 @@ public class NexoIconButton extends AbstractButton {
 		int y1 = y0 + getHeight();
 		if (icon == null) {
 			// Close: red outline, brighter and glowing on hover.
-//#if >=26.4
-			boolean hot = (isHovered() || isFocused());
-//#else
-			boolean hot = isHoveredOrFocused();
-//#endif
+			boolean hot = NexoCompat.hot(this);
 			if (hot) {
 				NexoShapes.glow(graphics, x0, y0, x1, y1, NexoStyle.DANGER, 4, 0.18F);
 			}
@@ -67,11 +65,7 @@ public class NexoIconButton extends AbstractButton {
 					(x0 + x1) / 2, y0 + (getHeight() - 8) / 2, NexoStyle.DANGER);
 			return;
 		}
-//#if >=26.4
-		NexoButtonRenderer.draw(graphics, x0, y0, x1, y1, active, (isHovered() || isFocused()));
-//#else
-		NexoButtonRenderer.draw(graphics, x0, y0, x1, y1, active, isHoveredOrFocused());
-//#endif
+		NexoButtonRenderer.draw(graphics, x0, y0, x1, y1, active, NexoCompat.hot(this));
 		graphics.item(icon, x0 + (getWidth() - 16) / 2, y0 + (getHeight() - 16) / 2);
 	}
 

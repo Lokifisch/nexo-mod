@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.mixin;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,20 +35,12 @@ public abstract class NeonButtonMixin {
 		AbstractButton self = (AbstractButton) (Object) this;
 		if (NexoRowRenderer.isFlat(self)) {
 			NexoRowRenderer.flatBox(graphics, self.getX(), self.getY(), self.getX() + self.getWidth(), self.getY() + self.getHeight(),
-//#if >=26.4
-					self.active, (self.isHovered() || self.isFocused()));
-//#else
-					self.active, self.isHoveredOrFocused());
-//#endif
+					self.active, NexoCompat.hot(self));
 			ci.cancel();
 			return;
 		}
 		NexoButtonRenderer.draw(graphics, self.getX(), self.getY(), self.getX() + self.getWidth(), self.getY() + self.getHeight(),
-//#if >=26.4
-				self.active, (self.isHovered() || self.isFocused()));
-//#else
-				self.active, self.isHoveredOrFocused());
-//#endif
+				self.active, NexoCompat.hot(self));
 
 		ci.cancel();
 	}

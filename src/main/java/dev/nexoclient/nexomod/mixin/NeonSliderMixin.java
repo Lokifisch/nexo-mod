@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.mixin;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -63,18 +65,10 @@ public abstract class NeonSliderMixin {
 		}
 		AbstractSliderButton self = (AbstractSliderButton) (Object) this;
 		if (NexoRowRenderer.isFlat(self)) {
-//#if >=26.4
-			NexoRowRenderer.flatBox(graphics, x, y, x + width, y + height, self.active, (self.isHovered() || self.isFocused()));
-//#else
-			NexoRowRenderer.flatBox(graphics, x, y, x + width, y + height, self.active, self.isHoveredOrFocused());
-//#endif
+			NexoRowRenderer.flatBox(graphics, x, y, x + width, y + height, self.active, NexoCompat.hot(self));
 			return;
 		}
-//#if >=26.4
-		NexoSliderRenderer.draw(graphics, x, y, x + width, y + height, value, self.active, (self.isHovered() || self.isFocused()));
-//#else
-		NexoSliderRenderer.draw(graphics, x, y, x + width, y + height, value, self.active, self.isHoveredOrFocused());
-//#endif
+		NexoSliderRenderer.draw(graphics, x, y, x + width, y + height, value, self.active, NexoCompat.hot(self));
 	}
 
 	@Redirect(

@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.title;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -241,11 +243,7 @@ public final class NexoTitleExtras {
 		// After the title screen's own drawing — it paints its background inside its
 		// render pass, over anything drawn earlier. The server rows are drawn here
 		// too, on their card, instead of in the widget pass beneath it.
-//#if >=26.4
-		ScreenEvents.afterExtract(screen).register((s, graphics) -> draw(s, graphics, font, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
-//#else
-		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> draw(s, graphics, font, mouseX, mouseY, delta));
-//#endif
+		dev.nexoclient.nexomod.compat.NexoCompat.afterExtract(screen, (s, graphics, mouseX, mouseY, delta) -> draw(s, graphics, font, mouseX, mouseY, delta));
 		ScreenEvents.afterTick(screen).register(s -> state.pinger.tick());
 		ScreenEvents.remove(screen).register(s -> {
 			state.closed = true;
@@ -480,11 +478,7 @@ public final class NexoTitleExtras {
 			int y0 = getY();
 			int x1 = x0 + getWidth();
 			int y1 = y0 + getHeight();
-//#if >=26.4
-			boolean hot = (isHovered() || isFocused());
-//#else
-			boolean hot = isHoveredOrFocused();
-//#endif
+			boolean hot = NexoCompat.hot(this);
 			NexoShapes.outlined(graphics, x0, y0, x1, y1, NexoStyle.fade(NexoStyle.FIELD, 0.8F),
 					hot ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.7F) : NexoStyle.CONTROL, 5);
 			PlayerFaceExtractor.extractRenderState(graphics, skin.get(), x0 + 3, y0 + 3, 16);
@@ -524,11 +518,7 @@ public final class NexoTitleExtras {
 		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 //#endif
 			NexoShapes.outlined(graphics, getX(), getY(), getRight(), getBottom(), NexoStyle.fade(NexoStyle.FIELD, 0.8F),
-//#if >=26.4
-					(isHovered() || isFocused()) ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.7F) : NexoStyle.CONTROL, 5);
-//#else
-					isHoveredOrFocused() ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.7F) : NexoStyle.CONTROL, 5);
-//#endif
+					NexoCompat.hot(this) ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.7F) : NexoStyle.CONTROL, 5);
 			dev.nexoclient.nexomod.screen.NexoWardrobeScreen.drawChestplate(graphics, getX() + 4, getY() + 2);
 			graphics.text(mc.font, getMessage(), getX() + 24, getY() + 6, NexoStyle.TEXT_PRIMARY);
 		}
@@ -578,11 +568,7 @@ public final class NexoTitleExtras {
 			int y0 = getY();
 			int x1 = x0 + getWidth();
 			int y1 = y0 + getHeight();
-//#if >=26.4
-			if ((isHovered() || isFocused())) {
-//#else
-			if (isHoveredOrFocused()) {
-//#endif
+			if (NexoCompat.hot(this)) {
 				NexoShapes.outlined(graphics, x0, y0, x1, y1, NexoStyle.mix(NexoStyle.PANEL, NexoStyle.ACCENT, 0.12F), NexoStyle.ACCENT, 4);
 			}
 			ServerData data = server.data();

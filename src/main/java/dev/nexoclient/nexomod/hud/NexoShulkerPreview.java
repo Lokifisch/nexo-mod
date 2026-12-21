@@ -147,13 +147,7 @@ public final class NexoShulkerPreview {
 				}
 				return !inPanel(click.x(), click.y()); // clicks on the grid must not reach the slots underneath
 			});
-//#if >=26.4
-			net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, graphics) -> {
-			final int mx = graphics.mouseX(), my = graphics.mouseY();
-			final float dt = graphics.partialTicks();
-//#else
-			net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, dt) -> {
-//#endif
+			dev.nexoclient.nexomod.compat.NexoCompat.afterExtract(screen, (s, graphics, mx, my, dt) -> {
 				lastMx = mx;
 				lastMy = my;
 				// Polled, not read from key events: 26.x key codes are SDL's, and another mod may eat the event.

@@ -145,6 +145,7 @@ public class NexoMod implements ClientModInitializer {
 		dev.nexoclient.nexomod.replay.NexoReplay.register();
 		dev.nexoclient.nexomod.hud.NexoAutoReconnect.register();
 		dev.nexoclient.nexomod.hud.NexoContainerSearch.register();
+		dev.nexoclient.nexomod.screen.NexoMenuButtons.register();
 		dev.nexoclient.nexomod.util.NexoScreenshotTools.register();
 		NexoFadingLogHud.ACTIONBAR.register();
 		NexoFadingLogHud.PICKUPS.register();

@@ -60,13 +60,7 @@ public final class NexoContainerSearch {
 					screen.setFocused(null);
 				}
 			});
-//#if >=26.4
-			ScreenEvents.afterExtract(screen).register((s, graphics) -> {
-			final int mx = graphics.mouseX(), my = graphics.mouseY();
-			final float dt = graphics.partialTicks();
-//#else
-			ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, dt) -> {
-//#endif
+			dev.nexoclient.nexomod.compat.NexoCompat.afterExtract(screen, (s, graphics, mx, my, dt) -> {
 				String needle = box.getValue().strip().toLowerCase(Locale.ROOT);
 				if (needle.isEmpty()) {
 					return;

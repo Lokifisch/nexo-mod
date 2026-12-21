@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.screen;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -468,11 +470,7 @@ public class NexoWardrobeScreen extends Screen {
 		if (showStrip) {
 			gridY0 = stripY + STRIP + 6;
 			retry = addRenderableWidget(new Chip(gridX1 - 48, stripY + 7, 48, 18, Component.translatable("nexomod.emote.retry"), () -> false, this::refreshShop));
-//#if >=26.4
-			retry.setVisible(false);
-//#else
-			retry.visible = false;
-//#endif
+			NexoCompat.setVisible(retry, false);
 		}
 		if (width >= 180) {
 			String[] keys = {"nexomod.emote.filter.all", "nexomod.emote.rarity.common", "nexomod.emote.rarity.rare", "nexomod.emote.rarity.epic", "nexomod.emote.owned"};
@@ -585,11 +583,7 @@ public class NexoWardrobeScreen extends Screen {
 			action.run();
 		});
 		chip.menuItem = true;
-//#if >=26.4
-		chip.setVisible(menuOpen);
-//#else
-		chip.visible = menuOpen;
-//#endif
+		NexoCompat.setVisible(chip, menuOpen);
 		menuChips.add(addRenderableWidget(chip));
 	}
 
@@ -1946,17 +1940,9 @@ public class NexoWardrobeScreen extends Screen {
 		}
 		boolean primary = canStartBuying(item);
 		Component label = buyLabel(item);
-//#if >=26.4
-		buyPrimary.setVisible(primary);
-//#else
-		buyPrimary.visible = primary;
-//#endif
+		NexoCompat.setVisible(buyPrimary, primary);
 		buyPrimary.setMessage(label);
-//#if >=26.4
-		buyFlat.setVisible(!primary);
-//#else
-		buyFlat.visible = !primary;
-//#endif
+		NexoCompat.setVisible(buyFlat, !primary);
 		buyFlat.setMessage(label);
 	}
 
@@ -1966,11 +1952,7 @@ public class NexoWardrobeScreen extends Screen {
 		if (!showStrip) {
 			return;
 		}
-//#if >=26.4
-		retry.setVisible(shopError != null);
-//#else
-		retry.visible = shopError != null;
-//#endif
+		NexoCompat.setVisible(retry, shopError != null);
 		graphics.fill(stripX0 - 8, stripY + STRIP, gridX1 + 8, stripY + STRIP + 1, NexoStyle.LINE);
 		NexoEmoteAccount.Earn earn = NexoEmoteAccount.earn();
 		if (shopError != null || !(NexoEmoteAccount.online() || NexoEmoteAccount.canSignIn())) {
@@ -2273,11 +2255,7 @@ public class NexoWardrobeScreen extends Screen {
 			eachCard(place(items()), (item, x0, y0, x1, y1) -> {
 				if (!hit[0] && x >= x0 && x < x1 && y >= y0 && y < y1) {
 					hit[0] = true;
-//#if >=26.4
-					minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F, 1.0F));
-//#else
-					minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F));
-//#endif
+					minecraft.getSoundManager().play(NexoCompat.uiSound(NexoCompat.UiSound.UI_BUTTON_CLICK, 1F));
 					item.click().run();
 				}
 			});
@@ -2326,11 +2304,7 @@ public class NexoWardrobeScreen extends Screen {
 			if (dragging) {
 				drop(slotAt(event.x(), event.y()));
 			} else if (pressedItem != null) {
-//#if >=26.4
-				minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F, 1.0F));
-//#else
-				minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F));
-//#endif
+				minecraft.getSoundManager().play(NexoCompat.uiSound(NexoCompat.UiSound.UI_BUTTON_CLICK, 1F));
 				pressedItem.click().run();
 			}
 			dragEmote = null;
@@ -2402,11 +2376,7 @@ public class NexoWardrobeScreen extends Screen {
 //#endif
 			var font = Minecraft.getInstance().font;
 			boolean lit = on.getAsBoolean();
-//#if >=26.4
-			boolean hot = (isHovered() || isFocused());
-//#else
-			boolean hot = isHoveredOrFocused();
-//#endif
+			boolean hot = NexoCompat.hot(this);
 			int x0 = getX();
 			int y0 = getY();
 			int x1 = getRight();
@@ -2464,11 +2434,7 @@ public class NexoWardrobeScreen extends Screen {
 			int y0 = getY();
 			int x1 = getRight();
 			int y1 = getBottom();
-//#if >=26.4
-			NexoShapes.glow(graphics, x0, y0, x1, y1, NexoStyle.ACCENT, 3, (isHovered() || isFocused()) ? 0.32F : 0.2F);
-//#else
-			NexoShapes.glow(graphics, x0, y0, x1, y1, NexoStyle.ACCENT, 3, isHoveredOrFocused() ? 0.32F : 0.2F);
-//#endif
+			NexoShapes.glow(graphics, x0, y0, x1, y1, NexoStyle.ACCENT, 3, NexoCompat.hot(this) ? 0.32F : 0.2F);
 			NexoShapes.fillLogoRamp(graphics, x0 + 1, x1 - 1, x1 - 1, y0, y0 + 1, 0xFF);
 			NexoShapes.fillLogoRamp(graphics, x0, x1, x1, y0 + 1, y1 - 1, 0xFF);
 			NexoShapes.fillLogoRamp(graphics, x0 + 1, x1 - 1, x1 - 1, y1 - 1, y1, 0xFF);

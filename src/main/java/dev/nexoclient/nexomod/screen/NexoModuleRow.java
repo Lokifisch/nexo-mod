@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.screen;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.function.BooleanSupplier;
 
 import org.joml.Matrix3x2fStack;
@@ -177,11 +179,7 @@ public class NexoModuleRow extends AbstractButton {
 		if (NexoRowRenderer.isFlat(this)) {
 			// A list row on the quick-settings screen: no card, the switch alone
 			// carries the on/off state.
-//#if >=26.4
-			NexoRowRenderer.flatBox(graphics, x0, y0, x1, y1, active, (isHovered() || isFocused()));
-//#else
-			NexoRowRenderer.flatBox(graphics, x0, y0, x1, y1, active, isHoveredOrFocused());
-//#endif
+			NexoRowRenderer.flatBox(graphics, x0, y0, x1, y1, active, NexoCompat.hot(this));
 			drawToggle(graphics, slide, accent, reveal, onToggle != null && overToggle(mouseX, mouseY));
 			drawLabels(graphics, x0, y0, on, reveal);
 			return;
@@ -269,11 +267,7 @@ public class NexoModuleRow extends AbstractButton {
 		float delta = lastFrameMillis == 0L ? 0F : Math.min(100L, now - lastFrameMillis) / 1000F;
 		lastFrameMillis = now;
 		knob = approach(knob, on ? 1F : 0F, delta * 9F);
-//#if >=26.4
-		hoverGlow = approach(hoverGlow, (isHovered() || isFocused()) ? 1F : 0F, delta * 10F);
-//#else
-		hoverGlow = approach(hoverGlow, isHoveredOrFocused() ? 1F : 0F, delta * 10F);
-//#endif
+		hoverGlow = approach(hoverGlow, NexoCompat.hot(this) ? 1F : 0F, delta * 10F);
 	}
 
 	private static float approach(float current, float target, float step) {

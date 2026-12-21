@@ -22,7 +22,6 @@
 		"SkinTextureDownloaderInvoker",
 		"InventoryWatermarkMixin",
 		"AbstractContainerScreenAccessor",
-		"NexoSettingsButtonMixin",
 		"NeonSliderMixin",
 		"NexoCycleButtonMixin",
 		"NexoPlainButtonMixin",

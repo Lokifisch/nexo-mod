@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.paperserver;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.nio.file.Path;
 
 import org.slf4j.Logger;
@@ -39,11 +41,7 @@ public final class PaperServerDebug {
 
 	public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("nexopaperdebug")
-//#if >=26.4
-				.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
-//#else
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-//#endif
+				.requires(NexoCompat.gamemaster())
 				.then(Commands.literal("convert")
 						.executes(ctx -> convert(ctx, false))
 						.then(Commands.literal("acceptEula").executes(ctx -> convert(ctx, true))))

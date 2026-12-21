@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.screen;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.function.BooleanSupplier;
 
 import org.joml.Matrix3x2fStack;
@@ -171,11 +173,7 @@ public class NexoModuleCard extends AbstractButton {
 			return;
 		}
 		boolean on = state.getAsBoolean();
-//#if >=26.4
-		boolean hovered = (isHovered() || isFocused());
-//#else
-		boolean hovered = isHoveredOrFocused();
-//#endif
+		boolean hovered = NexoCompat.hot(this);
 		int accent = NexoStyle.ACCENT;
 
 		// The card. Enabled is the state that earns light; hover brightens the

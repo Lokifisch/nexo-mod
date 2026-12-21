@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.screen;
 
+import dev.nexoclient.nexomod.compat.NexoCompat;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -145,11 +147,7 @@ final class NexoModuleShell {
 					|| (widget instanceof NexoModuleRow && "nexomod.qol.enabled".equals(key))
 					|| (widget instanceof AbstractButton && "nexomod.qol.editLayout".equals(key));
 			if (replaced) {
-//#if >=26.4
-				widget.setVisible(false);
-//#else
-				widget.visible = false;
-//#endif
+				NexoCompat.setVisible(widget, false);
 				widget.active = false;
 				widget.setSize(0, 0);
 				return;
@@ -158,11 +156,7 @@ final class NexoModuleShell {
 			// heading slot above the rows, instead of taking a row of its own.
 			if (widget instanceof NexoSectionHeading heading && !shownAny[0]) {
 				firstHeading = heading.getMessage();
-//#if >=26.4
-				widget.setVisible(false);
-//#else
-				widget.visible = false;
-//#endif
+				NexoCompat.setVisible(widget, false);
 				widget.setSize(0, 0);
 				return;
 			}
@@ -263,11 +257,7 @@ final class NexoModuleShell {
 				Item item = entry.item();
 				item.setPosition(x0 + PAD - 2, y);
 				item.setWidth(sidebarWidth - PAD * 2 + 4);
-//#if >=26.4
-				item.setVisible(y >= listTop() && y + ITEM_HEIGHT <= listTop() + listHeight());
-//#else
-				item.visible = y >= listTop() && y + ITEM_HEIGHT <= listTop() + listHeight();
-//#endif
+				NexoCompat.setVisible(item, y >= listTop() && y + ITEM_HEIGHT <= listTop() + listHeight());
 			}
 			y += ITEM_HEIGHT;
 		}
@@ -472,11 +462,7 @@ final class NexoModuleShell {
 		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 //#endif
 			NexoQolOverlayScreen.drawModMenuTab(graphics, Minecraft.getInstance().font, getX(), getY());
-//#if >=26.4
-			if ((isHovered() || isFocused())) {
-//#else
-			if (isHoveredOrFocused()) {
-//#endif
+			if (NexoCompat.hot(this)) {
 				graphics.fill(getX(), getY() + getHeight() + 1, getX() + getWidth(), getY() + getHeight() + 2, NexoStyle.ACCENT);
 			}
 		}
@@ -524,11 +510,7 @@ final class NexoModuleShell {
 			if (selected) {
 				NexoShapes.outlined(graphics, ix0, iy0, ix1, iy1, NexoStyle.mix(NexoStyle.PANEL, NexoStyle.ACCENT, 0.16F),
 						NexoStyle.ACCENT, 4);
-//#if >=26.4
-			} else if ((isHovered() || isFocused())) {
-//#else
-			} else if (isHoveredOrFocused()) {
-//#endif
+			} else if (NexoCompat.hot(this)) {
 				NexoShapes.fillRoundedFast(graphics, ix0, iy0, ix1, iy1, NexoStyle.fade(NexoStyle.ACCENT, 0.08F), 4);
 			}
 			Matrix3x2fStack pose = graphics.pose();
@@ -584,19 +566,11 @@ final class NexoModuleShell {
 			int sx1 = sx0 + getWidth();
 			int sy1 = sy0 + getHeight();
 			if (on) {
-//#if >=26.4
-				NexoShapes.glow(graphics, sx0, sy0, sx1, sy1, NexoStyle.ACCENT, 4, (isHovered() || isFocused()) ? 0.26F : 0.18F);
-//#else
-				NexoShapes.glow(graphics, sx0, sy0, sx1, sy1, NexoStyle.ACCENT, 4, isHoveredOrFocused() ? 0.26F : 0.18F);
-//#endif
+				NexoShapes.glow(graphics, sx0, sy0, sx1, sy1, NexoStyle.ACCENT, 4, NexoCompat.hot(this) ? 0.26F : 0.18F);
 			}
 			NexoShapes.outlined(graphics, sx0, sy0, sx1, sy1,
 					on ? NexoStyle.mix(NexoStyle.PANEL, NexoStyle.ACCENT, 0.16F) : NexoStyle.FIELD,
-//#if >=26.4
-					on ? NexoStyle.ACCENT : (isHovered() || isFocused()) ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.6F) : NexoStyle.CONTROL, 4);
-//#else
-					on ? NexoStyle.ACCENT : isHoveredOrFocused() ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.6F) : NexoStyle.CONTROL, 4);
-//#endif
+					on ? NexoStyle.ACCENT : NexoCompat.hot(this) ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.6F) : NexoStyle.CONTROL, 4);
 			Component label = Component.translatable(on ? "nexomod.qol.card.enabled" : "nexomod.qol.card.disabled");
 			small(graphics, font, label.getString(), sx0 + 7, sy0 + 6, on ? NexoStyle.TEXT_PRIMARY : NexoStyle.MUTED, true);
 			int tx1 = sx1 - 4;
