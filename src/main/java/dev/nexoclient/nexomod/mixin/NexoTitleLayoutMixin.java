@@ -292,6 +292,11 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		}
 	}
 
+	@Unique
+	private static final net.minecraft.network.chat.FontDescription TITLE_FONT =
+			new net.minecraft.network.chat.FontDescription.Resource(
+					net.minecraft.resources.Identifier.fromNamespaceAndPath("nexomod", "title"));
+
 	/** The vanilla MINECRAFT logo becomes the NEXO wordmark at the top left. */
 	@WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/components/LogoRenderer;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IF)V"))
@@ -309,20 +314,10 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		// The same smooth font the buttons use, plain weight: bold hollows the glyphs at this size.
 		pose.pushMatrix();
 		pose.translate(left, top);
-		pose.scale(3.5F, 3.5F);
-		Component wordmark = Component.literal("NEXO");
-		graphics.text(font, wordmark, 0, 0, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
-		// Edge smoothing, the idea NexoShapes uses for corners (partial-alpha pixels where coverage is partial):
-		// four faint copies half a physical pixel away blend the stair-stepped edge; the opaque centre copy keeps the fill solid.
-		float half = 0.5F / (Math.max(1, (int) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale()) * 3.5F);
-		int soft = NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha * 0.22F);
-		float[][] taps = {{-half, 0}, {half, 0}, {0, -half}, {0, half}};
-		for (float[] t : taps) {
-			pose.pushMatrix();
-			pose.translate(t[0], t[1]);
-			graphics.text(font, wordmark, 0, 0, soft, false);
-			pose.popMatrix();
-		}
+		// Not a scaled-up small font (its glyphs are magnified and look jagged): the same typeface rasterised
+		// at title size by assets/nexomod/font/title.json, drawn 1:1.
+		Component wordmark = Component.literal("NEXO").withStyle(style -> style.withFont(TITLE_FONT));
+		graphics.text(font, wordmark, 0, -3, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
 		pose.popMatrix();
 
 		int underlineTop = top + 36;

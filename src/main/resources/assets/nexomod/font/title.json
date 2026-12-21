@@ -1,0 +1,10 @@
+{
+	"providers": [
+		{
+			"type": "ttf",
+			"file": "nexomod:noto_sans.ttf",
+			"size": 36.0,
+			"oversample": 4.0
+		}
+	]
+}
