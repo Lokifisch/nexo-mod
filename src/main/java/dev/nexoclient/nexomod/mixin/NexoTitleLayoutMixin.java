@@ -306,12 +306,14 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		Font font = this.font;
 		Matrix3x2fStack pose = graphics.pose();
 
-		// Drawn as shapes like the buttons (rounded, solid at any size), not scaled-up font glyphs, which came out hollow.
-		if (alpha >= 1.0F) { // overlapping bars would blend twice while fading
-			nexomod$drawWordmark(graphics, left, top + 4, NexoStyle.TEXT_PRIMARY);
-		}
+		// The same smooth font the buttons use, plain weight: bold hollows the glyphs at this size.
+		pose.pushMatrix();
+		pose.translate(left, top);
+		pose.scale(3.5F, 3.5F);
+		graphics.text(font, Component.literal("NEXO"), 0, 0, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
+		pose.popMatrix();
 
-		int underlineTop = top + 4 + 28 + 6;
+		int underlineTop = top + 36;
 		NexoShapes.glow(graphics, left, underlineTop, left + 48, underlineTop + 2, NexoStyle.ACCENT, 1, 0.25F * alpha);
 		NexoShapes.fillLogoRamp(graphics, left, left + 48, left + 48, underlineTop, underlineTop + 2, Math.round(0xFF * alpha));
 
@@ -320,50 +322,6 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		pose.scale(0.75F, 0.75F);
 		graphics.text(font, VERSION_LINE, 0, 0, NexoStyle.fade(NexoStyle.MUTED, alpha));
 		pose.popMatrix();
-	}
-
-	/** "NEXO" in four rounded block letters, 28 px tall; the caller puts the underline 6 px below. */
-	@Unique
-	private static void nexomod$drawWordmark(GuiGraphicsExtractor graphics, int x, int y, int color) {
-		final int h = 28;
-		final int w = 22;
-		final int s = 6;
-		final int gap = 8;
-		int lx = x;
-
-		// N: two stems and a diagonal.
-		NexoShapes.fillRounded(graphics, lx, y, lx + s, y + h, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx + w - s, y, lx + w, y + h, color, s / 2);
-		for (int r = 2; r < h - 2; r++) {
-			int dx = Math.round((w - s) * (r / (float) h));
-			graphics.fill(lx + dx, y + r, lx + dx + s, y + r + 1, color);
-		}
-		lx += w + gap;
-
-		// E: a stem and three arms, the middle one shorter.
-		NexoShapes.fillRounded(graphics, lx, y, lx + s, y + h, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx, y, lx + w, y + s, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx, y + (h - s) / 2, lx + w - 3, y + (h - s) / 2 + s, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx, y + h - s, lx + w, y + h, color, s / 2);
-		lx += w + gap;
-
-		// X: two crossing diagonals with rounded ends.
-		for (int r = 2; r < h - 2; r++) {
-			int dx = Math.round((w - s) * (r / (float) h));
-			graphics.fill(lx + dx, y + r, lx + dx + s, y + r + 1, color);
-			graphics.fill(lx + (w - s - dx), y + r, lx + (w - dx), y + r + 1, color);
-		}
-		NexoShapes.fillRounded(graphics, lx, y, lx + s, y + s, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx + w - s, y, lx + w, y + s, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx, y + h - s, lx + s, y + h, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx + w - s, y + h - s, lx + w, y + h, color, s / 2);
-		lx += w + gap;
-
-		// O: a ring of four rounded bars.
-		NexoShapes.fillRounded(graphics, lx, y, lx + w, y + s, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx, y + h - s, lx + w, y + h, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx, y, lx + s, y + h, color, s / 2);
-		NexoShapes.fillRounded(graphics, lx + w - s, y, lx + w, y + h, color, s / 2);
 	}
 
 	/** The Realms button as this frame's layout placed it, for its notification icons. */
