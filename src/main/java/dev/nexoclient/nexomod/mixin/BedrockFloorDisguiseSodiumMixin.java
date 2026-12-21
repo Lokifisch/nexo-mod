@@ -31,8 +31,13 @@ import dev.nexoclient.nexomod.coords.CoordObfuscator;
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.world.LevelSlice")
 public abstract class BedrockFloorDisguiseSodiumMixin {
 	@Inject(
+//#if >=26.1
 			method = "getBlockState(III)Lnet/minecraft/world/level/block/state/BlockState;",
-			at = @At("RETURN"), cancellable = true, remap = false)
+//#else
+			// Sodium is built against intermediary names, and the refmap cannot translate a descriptor for a class it does not know.
+			method = "getBlockState(III)Lnet/minecraft/class_2680;",
+//#endif
+			at = @At("RETURN"), cancellable = true, remap = false, require = 0)
 	private void nexomod$disguiseDeepBlocks(int x, int y, int z, CallbackInfoReturnable<BlockState> cir) {
 		if (CoordObfuscator.bedrockFloorActive()
 				&& y <= CoordObfuscator.BEDROCK_FLOOR_MAX_Y
@@ -42,8 +47,12 @@ public abstract class BedrockFloorDisguiseSodiumMixin {
 	}
 
 	@Inject(
+//#if >=26.1
 			method = "getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;",
-			at = @At("HEAD"), cancellable = true, remap = false)
+//#else
+			method = "getFluidState(Lnet/minecraft/class_2338;)Lnet/minecraft/class_3610;",
+//#endif
+			at = @At("HEAD"), cancellable = true, remap = false, require = 0)
 	private void nexomod$suppressDeepFluids(BlockPos pos, CallbackInfoReturnable<FluidState> cir) {
 		if (CoordObfuscator.bedrockFloorActive() && pos.getY() <= CoordObfuscator.BEDROCK_FLOOR_MAX_Y) {
 			cir.setReturnValue(Fluids.EMPTY.defaultFluidState());

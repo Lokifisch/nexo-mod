@@ -305,13 +305,19 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		int left = nexomod$left();
 		int top = Math.round(height * 0.14F);
 		Font font = this.font;
-		Component wordmark = Component.literal("NEXO").withStyle(style -> style.withBold(true));
+		// Not the bold style: bold draws the glyph a whole unit to the side, which at this scale leaves hollow double strokes.
+		Component wordmark = Component.literal("NEXO");
 
 		Matrix3x2fStack pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate(left, top);
 		pose.scale(WORDMARK_SCALE, WORDMARK_SCALE);
 		graphics.text(font, wordmark, 0, 0, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
+		// A second pass a fraction of a unit to the right gives the weight back without a gap between the passes.
+		if (alpha >= 1.0F) {
+			pose.translate(0.3F, 0);
+			graphics.text(font, wordmark, 0, 0, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
+		}
 		pose.popMatrix();
 
 		int underlineTop = top + Math.round(9 * WORDMARK_SCALE) + 2;

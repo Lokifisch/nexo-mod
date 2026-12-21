@@ -165,13 +165,9 @@ public class NexoSetupWizardScreen extends Screen {
 	private void extrasStep(LinearLayout body) {
 		NexoConfig config = NexoConfig.get();
 		text(body, "nexomod.setup.extras.text");
-		body.addChild(CycleButton.onOffBuilder(config.shulkerPreviewEnabled())
-				.create(0, 0, ROW_WIDTH, 20, Component.translatable("nexomod.qol.shulkerPreview"),
-						(button, value) -> config.setShulkerPreviewEnabled(value)));
 		body.addChild(CycleButton.onOffBuilder(config.containerSearchEnabled())
 				.create(0, 0, ROW_WIDTH, 20, Component.translatable("nexomod.qol.containerSearch"),
 						(button, value) -> config.setContainerSearchEnabled(value)));
-		text(body, "nexomod.setup.extras.pin", dev.nexoclient.nexomod.hud.NexoShulkerPreview.pinKeyName());
 	}
 
 	private void menuStep(LinearLayout body) {

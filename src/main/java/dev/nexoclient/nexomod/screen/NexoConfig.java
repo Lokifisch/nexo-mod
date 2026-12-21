@@ -1373,8 +1373,9 @@ public final class NexoConfig {
 		save();
 	}
 
+	/** Forced off: Shulker Preview is unfinished and kept out of the release. Remove the constant to bring it back. */
 	public boolean shulkerPreviewEnabled() {
-		return shulkerPreviewEnabled;
+		return false && shulkerPreviewEnabled;
 	}
 
 	public void setShulkerPreviewEnabled(boolean enabled) {

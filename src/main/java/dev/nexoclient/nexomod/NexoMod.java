@@ -140,7 +140,10 @@ public class NexoMod implements ClientModInitializer {
 		dev.nexoclient.nexomod.hud.NexoHitOverlay.register();
 		dev.nexoclient.nexomod.hud.NexoDurabilityWarning.register();
 		dev.nexoclient.nexomod.hud.NexoStackCount.register();
-		dev.nexoclient.nexomod.hud.NexoShulkerPreview.register();
+		// Shulker Preview (hover grid and the Ctrl pin) is unfinished and not in the release; restore with the setting.
+		if (dev.nexoclient.nexomod.screen.NexoConfig.get().shulkerPreviewEnabled()) {
+			dev.nexoclient.nexomod.hud.NexoShulkerPreview.register();
+		}
 		dev.nexoclient.nexomod.hud.NexoWaypoints.register();
 		dev.nexoclient.nexomod.replay.NexoReplay.register();
 		dev.nexoclient.nexomod.hud.NexoAutoReconnect.register();
