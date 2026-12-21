@@ -61,7 +61,7 @@ public final class CoordObfuscator {
 				client.execute(() -> {
 					if (active() && client.player != null) {
 						client.player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-								"[Nexo] Coordinate hiding is broken on this Minecraft version: F3 shows your real position. Do not use F3 or stream."));
+								"[Nexo] Coordinate hiding is broken on this Minecraft version, so F3 is blocked while hiding is on."));
 					}
 				});
 			}
@@ -70,6 +70,11 @@ public final class CoordObfuscator {
 		// in once they have actually drawn something, which is necessarily
 		// after the world has loaded.
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			// Fail closed: with hiding on and the replacement missing, F3 would print real coordinates.
+			// Only the in-memory flag is cleared, so the player's saved F3 layout is untouched.
+			if (active() && !ObfuscatedDebugEntries.allInstalled() && client.debugEntries.isOverlayVisible()) {
+				client.debugEntries.setOverlayVisible(false);
+			}
 			if (joinedAt != 0) {
 				XaeroCompat.checkAfterJoin(System.currentTimeMillis() - joinedAt);
 			}

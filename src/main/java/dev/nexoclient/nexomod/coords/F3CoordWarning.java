@@ -30,7 +30,8 @@ public final class F3CoordWarning {
 	 */
 	public static boolean shouldBlock() {
 		if (NexoConfig.get().obscureCoordinatesActive()) {
-			return false;
+			// Hiding is on but the F3 replacement is missing: block opening, before a frame draws.
+			return !ObfuscatedDebugEntries.allInstalled();
 		}
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientPacketListener connection = minecraft.getConnection();

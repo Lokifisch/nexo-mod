@@ -83,7 +83,8 @@ pipelines, F3 entries, accessors).
 
 - A mixin target that no longer exists: `verify_mixins.py` (signatures) and `tools/smoke/run.sh` (applying).
 - F3 coordinate obscuring not being active: `ObfuscatedDebugEntries.allInstalled()` is checked on every world
-  join (error log plus a chat warning while hiding is on) and by the smoke run.
+  join (error log plus a chat warning while hiding is on) and by the smoke run. If it fails while hiding is
+  on, F3 is also closed every tick (in-memory only; nothing is saved).
 - Releases: only the default Minecraft is released (see the `release-mod` skill); 26.3 stays test-only until
   the launcher picks a release per instance.
 
