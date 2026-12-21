@@ -145,7 +145,7 @@ public final class NexoNoRender {
 	}
 
 	private static boolean shouldProfileThisTick() {
-		if (!NexoNoRenderConfig.get().dynamicEnabled()) {
+		if (!NexoNoRenderConfig.get().enabled() || !NexoNoRenderConfig.get().dynamicEnabled()) {
 			return false;
 		}
 		long now = System.currentTimeMillis();
@@ -177,15 +177,24 @@ public final class NexoNoRender {
 
 	/** Called from the render thread once per candidate entity per frame — must stay cheap. */
 	public static boolean isHidden(EntityType<?> type) {
+		if (!NexoNoRenderConfig.get().enabled()) {
+			return false;
+		}
 		if (dynamicHidden.contains(type)) {
 			return true;
 		}
 		return NexoNoRenderConfig.get().isManuallyHidden(EntityType.getKey(type).getPath());
 	}
 
-	/** The QoL row's pill click — flips Dynamic specifically, the "quick" half of this feature. */
-	public static void toggleDynamic() {
-		setDynamicEnabled(!NexoNoRenderConfig.get().dynamicEnabled());
+	/** The QoL row's pill click: the master switch for the whole feature (Dynamic has its own row inside). */
+	public static void toggleEnabled() {
+		NexoNoRenderConfig config = NexoNoRenderConfig.get();
+		config.setEnabled(!config.enabled());
+		if (!config.enabled()) {
+			// Same reasoning as setDynamicEnabled: no stale offenders coming back on re-enable.
+			dynamicHidden.clear();
+			previousOffenders = Set.of();
+		}
 	}
 
 	public static void setDynamicEnabled(boolean enabled) {

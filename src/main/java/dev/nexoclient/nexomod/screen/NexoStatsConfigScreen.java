@@ -15,6 +15,7 @@ public class NexoStatsConfigScreen extends NexoModalScreen {
 
 	/** Survives across {@code init()} rebuilds — a fresh {@link NexoTextField} would forget it otherwise. */
 	private String query = "";
+	private boolean refocusSearch;
 
 	public NexoStatsConfigScreen(Screen parent) {
 		super(Component.translatable("nexomod.stats.title"), parent);
@@ -39,10 +40,17 @@ public class NexoStatsConfigScreen extends NexoModalScreen {
 		searchField.moveCursorToEnd(false);
 		searchField.setResponder(value -> {
 			query = value;
+			refocusSearch = true;
 			rebuildWidgets();
 		});
 		layout.addChild(searchField);
 		setInitialFocus(searchField);
+		if (refocusSearch) {
+			// setInitialFocus skips focus unless the last input was the keyboard; the rebuilt box must keep typing.
+			setFocused(searchField);
+			searchField.setFocused(true);
+			refocusSearch = false;
+		}
 
 		layout.addChild(CycleButton.<Integer>builder(seconds -> Component.literal(seconds + "s"), modConfig.fpsWindowSeconds())
 				.withValues(1, 5, 10)

@@ -40,6 +40,7 @@ public final class NexoNoRenderConfig {
 
 	private static final class Data {
 		Set<String> manuallyHidden = new HashSet<>();
+		boolean enabled = true;
 		boolean dynamicEnabled;
 		int dynamicFpsThreshold = DEFAULT_DYNAMIC_FPS_THRESHOLD;
 	}
@@ -67,6 +68,18 @@ public final class NexoNoRenderConfig {
 
 	public void setManuallyHidden(String entityTypePath, boolean hidden) {
 		if (hidden ? data.manuallyHidden.add(entityTypePath) : data.manuallyHidden.remove(entityTypePath)) {
+			save();
+		}
+	}
+
+	/** Master switch: off hides nothing, manual list and Dynamic alike (both keep their settings). */
+	public boolean enabled() {
+		return data.enabled;
+	}
+
+	public void setEnabled(boolean enabled) {
+		if (data.enabled != enabled) {
+			data.enabled = enabled;
 			save();
 		}
 	}

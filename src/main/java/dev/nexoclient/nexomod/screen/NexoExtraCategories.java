@@ -53,6 +53,10 @@ public final class NexoExtraCategories {
 
 	/** Called from the full variant's client initialiser. Order of calls is the order shown. */
 	public static void register(Component label, Function<Screen, Screen> factory) {
+		if (label.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+				&& dev.nexoclient.nexomod.compat.NexoCompat.inert(t.getKey())) {
+			return;
+		}
 		CATEGORIES.add(new Category(label, factory));
 	}
 

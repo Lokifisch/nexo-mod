@@ -20,6 +20,19 @@ import net.minecraft.sounds.SoundEvents;
  * What stays at the call sites is only what cannot be wrapped: the signatures of overridden methods.
  */
 public final class NexoCompat {
+	/** Overlays that draw through gizmos, which only exist from 1.21.11; below that they are inert and hidden. */
+	private static final java.util.Set<String> GIZMO_ONLY = java.util.Set.of("damageNumbers", "chunkBorder", "tntTimer",
+			"lightOverlay", "oreHighlight", "trajectory", "bedrockHoles");
+
+	/** True when {@code keyOrId} (a lang key or module id, matched by its last segment) names an overlay this build cannot draw. */
+	public static boolean inert(String keyOrId) {
+//#if >=1.21.11
+		return false;
+//#else
+		return keyOrId != null && GIZMO_ONLY.contains(keyOrId.substring(keyOrId.lastIndexOf('.') + 1));
+//#endif
+	}
+
 	private NexoCompat() {
 	}
 

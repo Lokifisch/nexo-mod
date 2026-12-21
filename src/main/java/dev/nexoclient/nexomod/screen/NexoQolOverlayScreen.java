@@ -111,6 +111,7 @@ public class NexoQolOverlayScreen extends Screen {
 	/** Kept across the rebuilds typing triggers, so the filter survives them. */
 	private String query = "";
 	private EditBox searchBox;
+	private boolean refocusSearch;
 	private int rowCount;
 	/** Modules passing the search filter; drives the list height, since {@code rowCount} also staggers. */
 	private int matchCount;
@@ -156,6 +157,7 @@ public class NexoQolOverlayScreen extends Screen {
 		searchBox.setResponder(text -> {
 			if (!text.equals(query)) {
 				query = text;
+				refocusSearch = true;
 				rebuildWidgets();
 			}
 		});
@@ -205,6 +207,13 @@ public class NexoQolOverlayScreen extends Screen {
 		addTopRow();
 		repositionElements();
 		setInitialFocus(searchBox);
+		if (refocusSearch) {
+			// setInitialFocus skips focus unless the last input was the keyboard; the rebuilt box must keep typing.
+			setFocused(searchBox);
+			searchBox.setFocused(true);
+			searchBox.moveCursorToEnd(false);
+			refocusSearch = false;
+		}
 		// Rows the search just dropped keep drawing for a moment, fading out in place.
 		java.util.Set<String> stillShown = new java.util.HashSet<>();
 		for (NexoModuleCard row : shownRows) {

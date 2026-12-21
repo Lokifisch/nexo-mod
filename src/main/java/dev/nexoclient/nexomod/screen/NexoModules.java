@@ -145,12 +145,13 @@ public final class NexoModules {
 		// state would read permanently on (and be impossible to turn off by clicking)
 		// the moment any single entity type was ever hidden by hand.
 		list.add(main("nexomod.qol.noRender", "nexomod.qol.noRender.description",
-				() -> NexoNoRenderConfig.get().dynamicEnabled(), NexoNoRender::toggleDynamic, NexoNoRenderScreen::new, null));
+				() -> NexoNoRenderConfig.get().enabled(), NexoNoRender::toggleEnabled, NexoNoRenderScreen::new, null));
 		for (NexoQolModules.Entry entry : NexoQolModules.entries()) {
 			// Only Tactical registers extra modules.
 			list.add(new Module(entry.name(), entry.description(), entry.enabled(), entry.toggle(),
 					entry.openConfig(), true, null));
 		}
+		list.removeIf(module -> dev.nexoclient.nexomod.compat.NexoCompat.inert(module.key()));
 		return list;
 	}
 

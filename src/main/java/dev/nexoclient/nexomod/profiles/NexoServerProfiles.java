@@ -90,6 +90,9 @@ public final class NexoServerProfiles {
 	}
 
 	public static void registerModule(String id, Component label, BooleanSupplier get, Consumer<Boolean> set) {
+		if (dev.nexoclient.nexomod.compat.NexoCompat.inert(id)) {
+			return;
+		}
 		for (Module module : MODULES) {
 			if (module.id().equals(id)) {
 				return;

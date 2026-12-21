@@ -30,6 +30,7 @@ public class NexoNoRenderScreen extends NexoModalScreen {
 	/** Survives across {@code init()} rebuilds — a fresh {@link NexoTextField} would forget it otherwise. */
 	private String query = "";
 	private NexoTextField searchField;
+	private boolean refocusSearch;
 
 	public NexoNoRenderScreen(Screen parent) {
 		super(Component.translatable("nexomod.qol.noRender"), parent);
@@ -57,10 +58,17 @@ public class NexoNoRenderScreen extends NexoModalScreen {
 		searchField.moveCursorToEnd(false);
 		searchField.setResponder(value -> {
 			query = value;
+			refocusSearch = true;
 			rebuildWidgets();
 		});
 		layout.addChild(searchField);
 		setInitialFocus(searchField);
+		if (refocusSearch) {
+			// setInitialFocus skips focus unless the last input was the keyboard; the rebuilt box must keep typing.
+			setFocused(searchField);
+			searchField.setFocused(true);
+			refocusSearch = false;
+		}
 
 		String needle = query.toLowerCase();
 		for (EntityType<?> type : sortedEntityTypes()) {
