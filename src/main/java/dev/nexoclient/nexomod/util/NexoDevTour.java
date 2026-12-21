@@ -288,6 +288,24 @@ public final class NexoDevTour {
 		if (stepIndex == STEPS.size()) {
 			return;
 		}
+		// NEXOMOD_DEV_TOUR=smoke: title screen, force every mixin onto its target, report, quit.
+		// A mixin whose target moved crashes startup or fails the audit; look for NEXOMOD_SMOKE in the log.
+		if ("smoke".equals(System.getenv("NEXOMOD_DEV_TOUR"))) {
+			if (mc.gui.screen() instanceof TitleScreen && ++waitingTicks > 40) {
+				String result;
+				try {
+					org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+					result = dev.nexoclient.nexomod.coords.ObfuscatedDebugEntries.allInstalled() ? "OK" : "F3_REPLACEMENT_MISSING";
+				} catch (Throwable t) {
+					NexoMod.LOGGER.error("NEXOMOD_SMOKE audit failed", t);
+					result = "AUDIT_FAILED";
+				}
+				NexoMod.LOGGER.info("NEXOMOD_SMOKE {}", result);
+				mc.stop();
+				stepIndex = STEPS.size();
+			}
+			return;
+		}
 		// NEXOMOD_DEV_TOUR=cold: the wardrobe from a title screen no world has been
 		// loaded behind, where item components are still unbound. The normal tour
 		// loads a world first and cannot see what breaks here.

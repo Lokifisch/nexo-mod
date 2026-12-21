@@ -1,5 +1,7 @@
 package dev.nexoclient.nexomod.coords;
 
+import dev.nexoclient.nexomod.NexoMod;
+
 import java.security.SecureRandom;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -54,6 +56,15 @@ public final class CoordObfuscator {
 			offsetX = roll();
 			offsetZ = roll();
 			joinedAt = System.currentTimeMillis();
+			if (!ObfuscatedDebugEntries.allInstalled()) {
+				NexoMod.LOGGER.error("[nexomod] The F3 coordinate replacement is not installed; F3 will show real coordinates.");
+				client.execute(() -> {
+					if (active() && client.player != null) {
+						client.player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+								"[Nexo] Coordinate hiding is broken on this Minecraft version: F3 shows your real position. Do not use F3 or stream."));
+					}
+				});
+			}
 		});
 		// Checked on a tick rather than at join: the Xaero patches only report
 		// in once they have actually drawn something, which is necessarily

@@ -49,11 +49,7 @@ import net.minecraft.world.level.material.Fluids;
  * difficulty) only use the player's position as a lookup key and never print
  * X/Z, so they don't need replacing.
  */
-//#if >=26.4
 public final class ObfuscatedDebugEntries {
-//#else
-final class ObfuscatedDebugEntries {
-//#endif
 	private ObfuscatedDebugEntries() {
 	}
 
@@ -64,22 +60,41 @@ final class ObfuscatedDebugEntries {
 	 * on the way in rather than re-registered afterwards).
 	 */
 	public static DebugScreenEntry replace(ResourceKey<DebugScreenEntry> key, DebugScreenEntry vanilla) {
-		if (key == DebugScreenEntries.PLAYER_POSITION) return new ObscuredPosition();
-		if (key == DebugScreenEntries.PLAYER_SECTION_POSITION) return new ObscuredSectionPosition();
-		if (key == DebugScreenEntries.LOOKING_AT_BLOCK_STATE) return new ObscuredTargetedBlock();
-		if (key == DebugScreenEntries.LOOKING_AT_FLUID_STATE) return new ObscuredTargetedFluid();
-		if (key == DebugScreenEntries.LOOKING_AT_BLOCK_TAGS) return new ObscuredTargetedBlockTags();
-		if (key == DebugScreenEntries.LOOKING_AT_FLUID_TAGS) return new ObscuredTargetedFluidTags();
+		if (key == DebugScreenEntries.PLAYER_POSITION) return mark("PLAYER_POSITION", new ObscuredPosition());
+		if (key == DebugScreenEntries.PLAYER_SECTION_POSITION) return mark("PLAYER_SECTION_POSITION", new ObscuredSectionPosition());
+		if (key == DebugScreenEntries.LOOKING_AT_BLOCK_STATE) return mark("LOOKING_AT_BLOCK_STATE", new ObscuredTargetedBlock());
+		if (key == DebugScreenEntries.LOOKING_AT_FLUID_STATE) return mark("LOOKING_AT_FLUID_STATE", new ObscuredTargetedFluid());
+		if (key == DebugScreenEntries.LOOKING_AT_BLOCK_TAGS) return mark("LOOKING_AT_BLOCK_TAGS", new ObscuredTargetedBlockTags());
+		if (key == DebugScreenEntries.LOOKING_AT_FLUID_TAGS) return mark("LOOKING_AT_FLUID_TAGS", new ObscuredTargetedFluidTags());
 		return vanilla;
 //#else
 	static void install() {
-		DebugScreenEntries.register(DebugScreenEntries.PLAYER_POSITION, new ObscuredPosition());
-		DebugScreenEntries.register(DebugScreenEntries.PLAYER_SECTION_POSITION, new ObscuredSectionPosition());
-		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_STATE, new ObscuredTargetedBlock());
-		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_STATE, new ObscuredTargetedFluid());
-		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_TAGS, new ObscuredTargetedBlockTags());
-		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_TAGS, new ObscuredTargetedFluidTags());
+		DebugScreenEntries.register(DebugScreenEntries.PLAYER_POSITION, mark("PLAYER_POSITION", new ObscuredPosition()));
+		DebugScreenEntries.register(DebugScreenEntries.PLAYER_SECTION_POSITION, mark("PLAYER_SECTION_POSITION", new ObscuredSectionPosition()));
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_STATE, mark("LOOKING_AT_BLOCK_STATE", new ObscuredTargetedBlock()));
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_STATE, mark("LOOKING_AT_FLUID_STATE", new ObscuredTargetedFluid()));
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_TAGS, mark("LOOKING_AT_BLOCK_TAGS", new ObscuredTargetedBlockTags()));
+		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_TAGS, mark("LOOKING_AT_FLUID_TAGS", new ObscuredTargetedFluidTags()));
 //#endif
+	}
+
+	/** How many of the position-printing entries were replaced by the obscuring ones. */
+	private static final java.util.Set<String> swapped = java.util.concurrent.ConcurrentHashMap.newKeySet();
+	private static final int EXPECTED = 6;
+
+	private static DebugScreenEntry mark(String key, DebugScreenEntry entry) {
+		swapped.add(key);
+		return entry;
+	}
+
+	/**
+	 * False when the replacement did not happen (a mixin that no longer applies, a registration that
+	 * moved), which would leave vanilla's F3 printing real coordinates. Checked on joining a world.
+	 * It counts distinct keys handed to the registry; it does not look at what other mods print
+	 * (F3+C, their own F3 lines), so "true" is not "F3 is safe".
+	 */
+	public static boolean allInstalled() {
+		return swapped.size() == EXPECTED;
 	}
 
 	/** Port of {@link DebugEntryPosition} with the offset applied to X/Z everywhere. */

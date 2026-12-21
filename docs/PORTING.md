@@ -54,8 +54,12 @@ Add a section below for each bump so the next one starts from what actually brok
 3. `python3 tools/verify_mixins.py` (run `gradle classes` first; it reads the compiled mixins). There are no
    refmaps, so a stale mixin target is only a runtime crash otherwise.
 4. Run the matching `tools/*/run.sh` for each area touched.
-5. Dev tour: `NEXOMOD_DEV_TOUR=cold`, then the backdrop/capes tours.
-6. Check bundled libraries (Player Animation Library) have a build for the new version.
+5. `tools/smoke/run.sh [mc]`: starts the dev client to the title screen, forces every mixin onto its target
+   (`MixinEnvironment.audit`) and checks the F3 coordinate replacement is installed. Opens a window for ~30 s.
+   Then the dev tours: `NEXOMOD_DEV_TOUR=cold`, the backdrop/capes tours.
+6. Check libraries have a build for the new version. Player Animation Library: on 26.4+ it is a separate mod
+   (1.3.0 refuses jar-in-jar); `versions/<mc>.properties` pins the Modrinth jar by SHA-256 and `fetchPal`
+   downloads it to compile against. Bump `pal_url`, `pal_file` and `pal_sha256` together.
 
 ## 26.3 -> 26.4 (what broke)
 
@@ -77,8 +81,11 @@ pipelines, F3 entries, accessors).
 
 ## Not caught by the build
 
-- A mixin target that no longer exists (see `verify_mixins.py`).
-- F3 coordinate obscuring not being active (planned: startup self-check).
+- A mixin target that no longer exists: `verify_mixins.py` (signatures) and `tools/smoke/run.sh` (applying).
+- F3 coordinate obscuring not being active: `ObfuscatedDebugEntries.allInstalled()` is checked on every world
+  join (error log plus a chat warning while hiding is on) and by the smoke run.
+- Releases: only the default Minecraft is released (see the `release-mod` skill); 26.3 stays test-only until
+  the launcher picks a release per instance.
 
 ## Mixin rule that bit 26.4
 

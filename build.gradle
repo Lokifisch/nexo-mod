@@ -236,6 +236,36 @@ repositories {
 	}
 }
 
+// Player Animation Library as a standalone mod (external mode, 26.4+): compile against the exact jar
+// Modrinth publishes, pinned by SHA-256, instead of keeping a binary in the repo. Never bundled.
+def palName = mcv('pal_file') ?: 'none'
+if (palName.contains('/') || palName.contains('..')) throw new GradleException("Bad pal_file '${palName}'")
+def palJar = layout.buildDirectory.file("pal/${palName}")
+tasks.register('fetchPal') {
+	description = 'Downloads the pinned Player Animation Library jar to compile against (external mode only).'
+	onlyIf { mcv('pal_mode') == 'external' }
+	outputs.file(palJar)
+	doLast {
+		def target = palJar.get().asFile
+		def expected = mcv('pal_sha256')
+		def sha = { File f -> java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString() }
+		if (target.isFile() && sha(target) == expected) return
+		target.parentFile.mkdirs()
+		def partial = new File(target.parentFile, target.name + '.part')
+		def connection = new URL(mcv('pal_url')).openConnection()
+		connection.connectTimeout = 15000
+		connection.readTimeout = 30000
+		connection.inputStream.withCloseable { input -> partial.withOutputStream { it << input } }
+		def got = sha(partial)
+		if (got != expected) {
+			partial.delete()
+			throw new GradleException("Downloaded ${mcv('pal_file')} has SHA-256 ${got}, expected ${expected}")
+		}
+		java.nio.file.Files.move(partial.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+	}
+}
+tasks.withType(JavaCompile).configureEach { dependsOn tasks.named('fetchPal') }
+
 dependencies {
 	// Never bundled: Simple Voice Chat provides it at runtime, and only it loads our plugin.
 	compileOnly "de.maxhenkel.voicechat:voicechat-api:2.6.0"
@@ -249,7 +279,7 @@ dependencies {
 	if (mcv('pal_mode') == 'external') {
 		// PAL 1.3.0 (the first build for 26.4) refuses to load jar-in-jar, so it is not
 		// bundled: compile against it, depend on it, and let the launcher install it.
-		compileOnly files("libs/PlayerAnimationLibMerged-${mcv('pal_version')}+mc.26.x.jar")
+		compileOnly files(palJar)
 	} else {
 		include(implementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:${mcv('pal_version')}"))
 		// Its loader-independent half: a separate artifact the Fabric jar does not nest.
@@ -535,7 +565,7 @@ def tacticalManifestTokens = [
 		tactical_seedcracker: ',\n\t\t"seedcrackerx": ["dev.nexoclient.nexomod.tactical.locate.SeedCrackerBridge"]',
 		minecraft_range : mcv('minecraft_range'),
 		loader_range    : ">=${mcv('loader_version')}",
-		pal_dependency  : mcv('pal_mode') == 'external' ? ',\n\t\t"player_animation_library": ">=' + mcv('pal_version') + '"' : '',
+		pal_dependency  : mcv('pal_mode') == 'external' ? ',\n\t\t"player_animation_library": ">=' + mcv('pal_min') + '"' : '',
 		sibling_mod_id  : 'nexomod-legit'
 ]
 def legitManifestTokens = [
@@ -548,7 +578,7 @@ def legitManifestTokens = [
 		tactical_seedcracker: '',
 		minecraft_range : mcv('minecraft_range'),
 		loader_range    : ">=${mcv('loader_version')}",
-		pal_dependency  : mcv('pal_mode') == 'external' ? ',\n\t\t"player_animation_library": ">=' + mcv('pal_version') + '"' : '',
+		pal_dependency  : mcv('pal_mode') == 'external' ? ',\n\t\t"player_animation_library": ">=' + mcv('pal_min') + '"' : '',
 		sibling_mod_id  : 'nexomod'
 ]
 
