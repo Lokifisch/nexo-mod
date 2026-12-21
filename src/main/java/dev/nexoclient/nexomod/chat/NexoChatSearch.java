@@ -90,7 +90,7 @@ public final class NexoChatSearch {
 	/** Registered once from {@code NexoMod.onInitializeClient()}. */
 	public static void register() {
 		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.chatSearch",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(NexoChatSearch::tick);
 	}
 

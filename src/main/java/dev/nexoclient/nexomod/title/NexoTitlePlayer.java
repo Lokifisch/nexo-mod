@@ -129,7 +129,7 @@ final class NexoTitlePlayer extends AbstractWidget {
 		if (capeTexture != null && !capeNear) {
 			drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
 		}
-		graphics.skin(model, current.body().texturePath(), scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
+		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, model, current.body().texturePath(), scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
 		if (capeTexture != null && capeNear) {
 			drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
 		}
@@ -156,7 +156,7 @@ final class NexoTitlePlayer extends AbstractWidget {
 		cape.root().y = -bob;
 		// A gentle sway with the breathing, out behind the back.
 		cape.root().getChild("body").getChild("cape").xRot = -0.12F - 0.05F * (1F + Mth.sin(t * 1.8F));
-		graphics.skin(cape, texture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
+		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, cape, texture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
 	}
 
 	private void update(long now, float t, float dt, int cursorX, int cursorY) {

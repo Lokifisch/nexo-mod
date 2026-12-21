@@ -14,8 +14,10 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+//#if >=26.3
 import org.lwjgl.sdl.SDLDialog;
 import org.lwjgl.sdl.SDL_DialogFileCallback;
+//#endif
 import org.lwjgl.system.MemoryUtil;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -657,6 +659,7 @@ public class NexoWardrobeScreen extends Screen {
 	}
 
 	private static boolean dialogOpen;
+//#if >=26.3
 	/** Never freed: SDL may call it from another thread, and it must outlive that call. */
 	private static SDL_DialogFileCallback fileCallback;
 
@@ -677,6 +680,28 @@ public class NexoWardrobeScreen extends Screen {
 		dialogOpen = true;
 		SDLDialog.SDL_ShowOpenFileDialog(fileCallback, 0L, mc.getWindow().handle(), null, (CharSequence) null, false);
 	}
+//#else
+	/** Before 26.3 Minecraft has no SDL; tinyfd's dialog blocks, so it gets its own thread. */
+	private void pickFile() {
+		if (dialogOpen) {
+			say(Component.translatable("nexomod.wardrobe.dialogOpen"), false);
+			return;
+		}
+		dialogOpen = true;
+		Thread dialog = new Thread(() -> {
+			String path = null;
+			try {
+				path = org.lwjgl.util.tinyfd.TinyFileDialogs.tinyfd_openFileDialog("Nexo", "", null, null, false);
+			} catch (Throwable t) {
+				NexoMod.LOGGER.warn("[nexomod] The file dialog failed", t);
+			}
+			String picked = path;
+			Minecraft.getInstance().execute(() -> filePicked(picked));
+		}, "nexo-file-dialog");
+		dialog.setDaemon(true);
+		dialog.start();
+	}
+//#endif
 
 	/** Goes to whichever wardrobe is showing now, which may not be the one that asked. */
 	private static void filePicked(String path) {
@@ -1699,13 +1724,13 @@ public class NexoWardrobeScreen extends Screen {
 		Model.Simple player = pose != null ? posed(slim, pose) : slim ? slimModel : wide;
 		boolean capeNear = Mth.cos(rotY * Mth.DEG_TO_RAD) < 0F;
 		if (cape != null && !capeNear) {
-			graphics.skin(capeModel, cape, scale, rotX, rotY, -1.0625F, x0, y0, x1, y1);
+			dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, capeModel, cape, scale, rotX, rotY, -1.0625F, x0, y0, x1, y1);
 		}
 		if (skin != null) {
-			graphics.skin(player, skin, scale, rotX, rotY, -1.0625F, x0, y0, x1, y1);
+			dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, player, skin, scale, rotX, rotY, -1.0625F, x0, y0, x1, y1);
 		}
 		if (cape != null && capeNear) {
-			graphics.skin(capeModel, cape, scale, rotX, rotY, -1.0625F, x0, y0, x1, y1);
+			dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, capeModel, cape, scale, rotX, rotY, -1.0625F, x0, y0, x1, y1);
 		}
 	}
 
@@ -2186,7 +2211,7 @@ public class NexoWardrobeScreen extends Screen {
 		Model.Simple model = PLAYING.computeIfAbsent(emote.id() + (slim ? ":slim" : ":wide"), key -> new Model.Simple(
 				Minecraft.getInstance().getEntityModels().bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), RenderTypes::entityTranslucent));
 		animate(model, preview);
-		graphics.skin(model, skin, 0.97F * (y1 - y0) / 2.125F, rotX, rotY, -1.0625F, x0, y0, x1, y1);
+		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, model, skin, 0.97F * (y1 - y0) / 2.125F, rotX, rotY, -1.0625F, x0, y0, x1, y1);
 	}
 
 	/** The shop's preview: the selected emote playing on the player's skin. */
@@ -2199,7 +2224,7 @@ public class NexoWardrobeScreen extends Screen {
 		Model.Simple model = slim ? liveSlim : liveWide;
 		animate(model, preview);
 		int w = height * 2 / 3;
-		graphics.skin(model, skin, 0.97F * height / 2.125F, rotX, rotY, -1.0625F, centre - w, top, centre + w, top + height);
+		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, model, skin, 0.97F * height / 2.125F, rotX, rotY, -1.0625F, centre - w, top, centre + w, top + height);
 	}
 
 	// --- Input ----------------------------------------------------------

@@ -12,7 +12,9 @@ import dev.nexoclient.nexomod.tactical.chunks.NexoChunkHistory;
 import dev.nexoclient.nexomod.tactical.freecam.NexoFreecam;
 import dev.nexoclient.nexomod.tactical.ghost.NexoGhostMode;
 import dev.nexoclient.nexomod.tactical.light.NexoLightOverlay;
+//#if >=26.3
 import dev.nexoclient.nexomod.tactical.locate.NexoLocateCommand;
+//#endif
 import dev.nexoclient.nexomod.tactical.locate.NexoSeedIndexScreen;
 import dev.nexoclient.nexomod.tactical.macro.NexoMacroTriggers;
 import dev.nexoclient.nexomod.tactical.screen.NexoBedrockHoleScreen;
@@ -99,7 +101,9 @@ public class NexoTacticalFeatures implements ClientModInitializer {
 		dev.nexoclient.nexomod.tactical.ore.NexoOreHighlight.register();
 		dev.nexoclient.nexomod.tactical.stealth.NexoServerView.register();
 		dev.nexoclient.nexomod.tactical.trajectory.NexoTrajectory.register();
+//#if >=26.3
 		NexoLocateCommand.register();
+//#endif
 
 		// The full-only modules the per-server profiles can force. Main
 		// registers its own in NexoServerProfiles.registerBuiltins().

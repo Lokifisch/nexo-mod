@@ -184,7 +184,7 @@ public final class NexoKeystrokesHud implements HudElement {
 		Minecraft client = Minecraft.getInstance();
 		for (NexoKeystrokesConfig.KeyEntry entry : entries) {
 			int x = originX + col * (boxWidth + gap);
-			boolean down = entry.keyCode >= 0 && InputConstants.isKeyDown(entry.keyCode);
+			boolean down = entry.keyCode >= 0 && dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(entry.keyCode);
 			key(graphics, font, down, entry.label, x, y, boxWidth, box);
 			col++;
 			if (col >= layout.customCols()) {

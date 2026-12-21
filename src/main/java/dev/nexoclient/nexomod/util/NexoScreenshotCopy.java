@@ -34,7 +34,7 @@ public final class NexoScreenshotCopy {
 	/** Unbound by default. */
 	public static void register() {
 		key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.screenshotCopy",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(NexoScreenshotCopy::tick);
 	}
 

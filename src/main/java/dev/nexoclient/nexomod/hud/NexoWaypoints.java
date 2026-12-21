@@ -96,7 +96,7 @@ public final class NexoWaypoints implements HudElement {
 
 	public static void register() {
 		addKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.waypointAdd",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (addKey.consumeClick()) {
 				Minecraft mc = Minecraft.getInstance();

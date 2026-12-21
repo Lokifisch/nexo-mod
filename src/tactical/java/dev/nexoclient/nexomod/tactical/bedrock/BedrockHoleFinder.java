@@ -129,7 +129,7 @@ public final class BedrockHoleFinder {
 
 	public static void register() {
 		toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.bedrockHoles",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(BedrockHoleFinder::tick);
 		// Both directions invalidate: an unloaded chunk's holes are stale, and a
 		// chunk re-sent by the server may not match what was scanned before.

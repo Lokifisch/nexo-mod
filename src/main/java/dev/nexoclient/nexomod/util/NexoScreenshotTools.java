@@ -33,9 +33,9 @@ public final class NexoScreenshotTools {
 
 	public static void register() {
 		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.openScreenshots",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		deleteKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.deleteScreenshot",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(NexoScreenshotTools::tick);
 	}
 

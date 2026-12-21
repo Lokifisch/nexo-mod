@@ -174,7 +174,7 @@ public final class MicrosoftAuth {
 					+ "&state=" + urlEncode(state)
 					+ "&prompt=" + urlEncode(PROMPT);
 			LOGGER.info("Opening browser for Microsoft sign-in");
-			com.mojang.blaze3d.Blaze3D.openUri(URI.create(authorizeUrl));
+			dev.nexoclient.nexomod.compat.NexoCompat.openUri(URI.create(authorizeUrl));
 
 			while (!latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS)) {
 				if (cancelled.get()) {

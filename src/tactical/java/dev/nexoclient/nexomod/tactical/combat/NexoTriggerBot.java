@@ -63,7 +63,7 @@ public final class NexoTriggerBot {
 	public static void register() {
 		// Unbound by default, like the other Tactical toggles.
 		toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.triggerBot",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		// START, not END: vanilla consumes the click later in the same tick, so the swing
 		// lands against the target that was just checked rather than one tick later.
 		ClientTickEvents.START_CLIENT_TICK.register(NexoTriggerBot::tick);

@@ -23,9 +23,16 @@ import dev.nexoclient.nexomod.norender.NexoNoRender;
  */
 @Mixin(EntityRenderDispatcher.class)
 public class NoRenderEntityMixin {
+//#if >=26.3
 	@Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
 	private void nexomod$hideNoRenderEntities(Entity entity, Frustum frustum, double x, double y, double z, float partialTick,
 			CallbackInfoReturnable<Boolean> cir) {
+//#else
+	// Before 26.3 the renderer calls the overload without the partial tick.
+	@Inject(method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
+	private void nexomod$hideNoRenderEntities(Entity entity, Frustum frustum, double x, double y, double z,
+			CallbackInfoReturnable<Boolean> cir) {
+//#endif
 		if (NexoNoRender.isHidden(entity.getType())) {
 			cir.setReturnValue(false);
 		}

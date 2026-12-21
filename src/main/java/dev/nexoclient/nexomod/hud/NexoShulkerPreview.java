@@ -86,8 +86,8 @@ public final class NexoShulkerPreview {
 
 	private static boolean pinKeyDown() {
 		return USE_ALT
-				? InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT)
-				: InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
+				? dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_LALT) || dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_RALT)
+				: dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_LCONTROL) || dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_RCONTROL);
 	}
 
 	/** True while the pinned panel is under the mouse, so the screen's own tooltip should stay quiet. */
@@ -245,7 +245,7 @@ public final class NexoShulkerPreview {
 		if (held == null) {
 			return Optional.empty();
 		}
-		List<ItemStack> slots = held.itemCopies().toList();
+		List<ItemStack> slots = dev.nexoclient.nexomod.compat.NexoCompat.itemCopies(held).toList();
 		if (slots.stream().allMatch(ItemStack::isEmpty)) {
 			return Optional.empty();
 		}

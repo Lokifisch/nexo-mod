@@ -81,4 +81,59 @@ public final class NexoCompat {
 		ScreenEvents.afterExtract(screen).register(hook::draw);
 //#endif
 	}
+
+	/** The keyboard key type: {@code KEYBOARD} from 26.3, {@code KEYSYM} before. */
+	public static final com.mojang.blaze3d.platform.InputConstants.Type KEYBOARD =
+//#if >=26.3
+			com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD;
+//#else
+			com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM;
+//#endif
+
+	/** Whether a key is held right now. */
+	public static boolean isKeyDown(int key) {
+//#if >=26.3
+		return com.mojang.blaze3d.platform.InputConstants.isKeyDown(key);
+//#else
+		return com.mojang.blaze3d.platform.InputConstants.isKeyDown(net.minecraft.client.Minecraft.getInstance().getWindow(), key);
+//#endif
+	}
+
+	/** Turns the pose half way round (yaw 180). */
+	public static void rotateYaw180(com.mojang.blaze3d.vertex.PoseStack poseStack) {
+//#if >=26.3
+		poseStack.rotateDegrees(com.mojang.math.Axis.YP, 180F);
+//#else
+		poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180F));
+//#endif
+	}
+
+	/** Copies of the stacks in a container component, empty slots included. */
+	public static java.util.stream.Stream<net.minecraft.world.item.ItemStack> itemCopies(net.minecraft.world.item.component.ItemContainerContents contents) {
+//#if >=26.3
+		return contents.itemCopies();
+//#else
+		return contents.allItemsCopyStream();
+//#endif
+	}
+
+	public static void openUri(java.net.URI uri) {
+//#if >=26.3
+		com.mojang.blaze3d.Blaze3D.openUri(uri);
+//#else
+		net.minecraft.util.Util.getPlatform().openUri(uri);
+//#endif
+	}
+
+	/**
+	 * Draws a posed model with a skin texture. Before 26.2 vanilla's {@code skin} only takes a
+	 * {@code PlayerModel}, which these hand-baked models are not, so the 3D previews are left out there.
+	 */
+	public static void skin(GuiGraphicsExtractor graphics, net.minecraft.client.model.Model.Simple model,
+			net.minecraft.resources.Identifier texture, float scale, float rotX, float rotY, float yOffset,
+			int x0, int y0, int x1, int y1) {
+//#if >=26.2
+		graphics.skin(model, texture, scale, rotX, rotY, yOffset, x0, y0, x1, y1);
+//#endif
+	}
 }

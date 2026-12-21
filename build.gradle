@@ -21,7 +21,8 @@ base {
 // that differs is marked with line directives that `preprocess*Java` resolves
 // before compiling (see docs/PORTING.md):
 //
-//     //#if >=26.4        code for 26.4 and later
+//     //#if >=26.4        code for 26.4 and later (terms combine: >=26.2 <26.3)
+//     //#elseif <pred>    next branch of the same //#if (blocks may nest)
 //     //#else             code for older
 //     //#endif
 //     //#only >=26.4      first line of a file that exists only for those versions
@@ -48,23 +49,40 @@ def versionCompare = { String a, String b ->
 	return 0
 }
 def predicateHolds = { String predicate ->
-	def m = (predicate.trim() =~ /^(>=|<=|>|<|==)\s*([0-9][0-9.]*)$/)
-	if (!m.matches()) throw new GradleException("Bad version predicate '${predicate}'")
-	int c = versionCompare(mcTarget, m.group(2))
-	switch (m.group(1)) {
-		case '>=': return c >= 0
-		case '<=': return c <= 0
-		case '>': return c > 0
-		case '<': return c < 0
-		default: return c == 0
+	// One or more terms, all of which must hold: ">=26.2 <26.3".
+	predicate.trim().split('\\s+').every { String term ->
+		def m = (term =~ /^(>=|<=|>|<|==)([0-9][0-9.]*)$/)
+		if (!m.matches()) throw new GradleException("Bad version predicate '${predicate}'")
+		int c = versionCompare(mcTarget, m.group(2))
+		switch (m.group(1)) {
+			case '>=': return c >= 0
+			case '<=': return c <= 0
+			case '>': return c > 0
+			case '<': return c < 0
+			default: return c == 0
+		}
 	}
 }
 // Returns the resolved text, or null when the file is not for this version.
 // Dropped lines and directives become blank lines so compiler errors keep the
 // line numbers of the file you edit.
+def legacyGuiRewrites = [
+	[/\.gui\.setScreen\(/, '.setScreen('],
+	[/\.gui\.screen\(\)/, '.screen'],
+	[/\.gui\.hud\./, '.gui.'],
+	[/\.gui\.toastManager\(\)/, '.getToastManager()'],
+	[/\.gui\.overlay\(\)/, '.getOverlay()'],
+	[/\.gameRenderer\.mainRenderTarget\(\)/, '.getMainRenderTarget()'],
+	[/\.levelExtractor\b/, '.levelRenderer'],
+	[/\.gui\.isHidden\(\)/, '.options.hideGui'],
+	[/import net\.minecraft\.client\.gui\.Hud;/, 'import net.minecraft.client.gui.Gui;'],
+	[/@Mixin\(Hud\.class\)/, '@Mixin(Gui.class)'],
+]
 def preprocessJava = { File file ->
 	def out = []
-	boolean inIf = false, cond = true, emit = true
+	// One frame per open //#if: [parentEmits, taken, emitting]. Blocks may nest.
+	def stack = []
+	boolean emit = true
 	int n = 0
 	for (String line : file.getText('UTF-8').split('\n', -1)) {
 		n++
@@ -73,19 +91,28 @@ def preprocessJava = { File file ->
 			if (!predicateHolds(t.substring(8))) return null
 			out << ''
 		} else if (t.startsWith('//#if ')) {
-			if (inIf) throw new GradleException("${file}:${n}: nested //#if")
-			inIf = true
-			cond = predicateHolds(t.substring(6))
-			emit = cond
+			boolean holds = predicateHolds(t.substring(6))
+			boolean now = emit && holds
+			stack.push([emit, now, now])
+			emit = now
+			out << ''
+		} else if (t.startsWith('//#elseif ')) {
+			if (stack.isEmpty()) throw new GradleException("${file}:${n}: //#elseif without //#if")
+			def f = stack.first()
+			boolean holds = predicateHolds(t.substring(10))
+			boolean now = f[0] && !f[1] && holds
+			f[1] = f[1] || now
+			emit = now
 			out << ''
 		} else if (t == '//#else') {
-			if (!inIf) throw new GradleException("${file}:${n}: //#else without //#if")
-			emit = !cond
+			if (stack.isEmpty()) throw new GradleException("${file}:${n}: //#else without //#if")
+			def f = stack.first()
+			emit = f[0] && !f[1]
+			f[1] = true
 			out << ''
 		} else if (t == '//#endif') {
-			if (!inIf) throw new GradleException("${file}:${n}: //#endif without //#if")
-			inIf = false
-			emit = true
+			if (stack.isEmpty()) throw new GradleException("${file}:${n}: //#endif without //#if")
+			emit = stack.pop()[0]
 			out << ''
 		} else if (t.startsWith('//#')) {
 			throw new GradleException("${file}:${n}: unknown directive '${t}'")
@@ -93,8 +120,15 @@ def preprocessJava = { File file ->
 			out << (emit ? line : '')
 		}
 	}
-	if (inIf) throw new GradleException("${file}: unterminated //#if")
-	return out.join('\n')
+	if (!stack.isEmpty()) throw new GradleException("${file}: unterminated //#if")
+	def text = out.join('\n')
+	// Before 26.2 the screen, overlay and toast state lived on Minecraft itself, the
+	// HUD pieces on Gui, and the render target had a getter. These renames are mechanical,
+	// so they are applied here instead of as hundreds of //#if pairs.
+	if (versionCompare(mcTarget, '26.2') < 0) {
+		legacyGuiRewrites.each { text = text.replaceAll(it[0], it[1]) }
+	}
+	return text
 }
 ['main', 'tactical'].each { setName ->
 	def sourceDir = file("src/${setName}/java")
@@ -286,7 +320,9 @@ dependencies {
 		include(implementation("com.zigythebird.playeranim:PlayerAnimationLibCore:${mcv('pal_version')}"))
 	}
 	// Ships with Minecraft 26.3; just not on the compile classpath. The wardrobe's file picker.
-	compileOnly "org.lwjgl:lwjgl-sdl:3.4.3"
+	if (mcv('lwjgl_sdl')) {
+		compileOnly "org.lwjgl:lwjgl-sdl:${mcv('lwjgl_sdl')}"
+	}
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${mcv('minecraft_version')}"
 	// No mappings dependency: Minecraft is unobfuscated from 26.1 onwards.
@@ -696,12 +732,20 @@ tasks.register('lightLang') {
 // Mixins that exist only for some Minecraft versions (their classes are //#only too).
 def excludedMixins = (mcv('mixins_exclude') ?: '').split(',').findAll { it }
 
+tasks.named('processTacticalResources') {
+	inputs.property "mixinsExclude", excludedMixins.join(',')
+	filesMatching("nexomod-tactical.mixins.json") {
+		filter { String l -> excludedMixins.any { l.contains("\"${it}\"") } ? null : l }
+	}
+}
+
 // The full variant's resources. This is the released jar's path, so it stays
 // the `processResources` of source set `main` and keeps its old name.
 processResources {
 	dependsOn tasks.named('cargoBuild')
 
 	inputs.property "manifest", tacticalManifestTokens
+	inputs.property "mixinsExclude", excludedMixins.join(',')
 
 	filesMatching("fabric.mod.json") {
 		expand tacticalManifestTokens
@@ -806,6 +850,7 @@ tasks.named('assemble') {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
+	it.options.compilerArgs << "-Xmaxerrs" << "5000"
 }
 
 java {

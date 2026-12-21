@@ -35,7 +35,7 @@ public final class NexoQolMenu {
 
 	public static void register() {
 		toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.qolMenu",
-				InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.KEY_RSHIFT, KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(NexoQolMenu::tick);
 	}
 

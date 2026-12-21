@@ -7,12 +7,18 @@ import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import com.mojang.authlib.minecraft.UserApiService;
+//#if >=26.3
 import com.mojang.authlib.services.ProfileResult;
+//#else
+import com.mojang.authlib.yggdrasil.ProfileResult;
+//#endif
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.social.PlayerSocialManager;
+//#if >=26.2
 import net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler;
+//#endif
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
 
 /**
@@ -48,6 +54,7 @@ public interface MinecraftUserAccessor {
 	@Accessor("profileKeyPairManager")
 	void nexomod$setProfileKeyPairManager(ProfileKeyPairManager profileKeyPairManager);
 
+//#if >=26.2
 	// 26.3's friend list polls with the launch account's token until rebuilt.
 	@Accessor("remoteFriendListUpdateHandler")
 	RemoteFriendListUpdateHandler nexomod$getRemoteFriendListUpdateHandler();
@@ -56,6 +63,7 @@ public interface MinecraftUserAccessor {
 	@Accessor("remoteFriendListUpdateHandler")
 	void nexomod$setRemoteFriendListUpdateHandler(RemoteFriendListUpdateHandler handler);
 
+//#endif
 	@Mutable
 	@Accessor("playerSocialManager")
 	void nexomod$setPlayerSocialManager(PlayerSocialManager manager);

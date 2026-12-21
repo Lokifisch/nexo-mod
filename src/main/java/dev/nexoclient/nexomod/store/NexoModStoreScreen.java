@@ -96,7 +96,7 @@ public final class NexoModStoreScreen extends Screen {
 
 	public static void register() {
 		KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.modStore",
-				InputConstants.Type.KEYBOARD, InputConstants.KEY_H, KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.KEY_H, KeyMapping.Category.MISC));
 		boolean[] command = new boolean[1];
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			boolean pressed = command[0];

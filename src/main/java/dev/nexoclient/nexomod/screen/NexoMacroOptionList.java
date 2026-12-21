@@ -88,7 +88,7 @@ public class NexoMacroOptionList extends NexoOptionList {
 
 		private static Component rowLabel(NexoMacro macro) {
 			Component key = macro.keyCode >= 0
-					? InputConstants.Type.KEYBOARD.getOrCreate(macro.keyCode).getDisplayName()
+					? dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD.getOrCreate(macro.keyCode).getDisplayName()
 					: Component.translatable("nexomod.macros.unbound");
 			Component modifier = switch (macro.modifier) {
 				case NONE -> Component.empty();

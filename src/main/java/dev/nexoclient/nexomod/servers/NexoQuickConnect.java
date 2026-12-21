@@ -56,7 +56,7 @@ public final class NexoQuickConnect {
 	/** Called from {@code NexoMod.onInitializeClient()}; unbound by default. */
 	public static void register() {
 		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.quickServers",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MULTIPLAYER));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MULTIPLAYER));
 		ClientTickEvents.END_CLIENT_TICK.register(NexoQuickConnect::tick);
 	}
 

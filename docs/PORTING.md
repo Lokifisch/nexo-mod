@@ -1,7 +1,9 @@
 # Porting to a new Minecraft version
 
 The tree targets the newest Minecraft (`versions/default`). One older version can be kept
-buildable beside it, for testing and backported fixes, with the layer below. Today: 26.3 and 26.4.
+buildable beside it, for testing and backported fixes, with the layer below. Today: 26.4 (default),
+26.4.1, 26.3, 26.2 and 26.1 / 26.1.1 / 26.1.2. Each was built, mixin-verified and smoke-run
+(`tools/smoke/run.sh <mc>`); none has been played.
 
 ## Building for a version
 
@@ -33,8 +35,12 @@ last version built; run the verifier right after building the version you pass t
   //#only >=26.4    first line of a file that exists only for those versions
   ```
 
-  Predicates: `>= <= > < ==` against the target. No nesting. Directives inside a string or block
-  comment are not special-cased; do not write one there.
+  Predicates: `>= <= > < ==` against the target; several terms in one predicate must all hold
+  (`>=26.2 <26.3`). `//#elseif <pred>` adds a branch and blocks may nest. Directives inside a string or
+  block comment are not special-cased; do not write one there.
+- Renames that are purely mechanical are not marked in the source: `legacyGuiRewrites` in `build.gradle`
+  regex-rewrites them for targets below 26.2 (before 26.2 the screen, overlay and toast state lived on
+  `Minecraft`, HUD pieces on `Gui`). Source is written for the new names.
 - Both branches live in the file, so an IDE sees duplicates. That is the price of not depending on a plugin.
 - Nothing about 26.3 is promised beyond "it builds and passes the mixin check". New code should be
   written shared (no directive) whenever it compiles on both.
@@ -96,3 +102,13 @@ target class (checked in sponge-mixin 0.17.5: `MixinPreProcessorStandard`,
 `AbstractCycleButton`, the old `@Shadow` on `CycleButton` failed at startup while the
 build stayed green. `verify_mixins.py` now errors on that. The fix is a mixin on the class
 that declares the member (`AbstractCycleButtonAccessor`).
+
+## What older targets give up (26.2 and below)
+
+- **26.2:** no `/locate` or seed generators and no client clock override (both need 26.3 APIs); the rest builds.
+- **26.1.x:** also no GPU sky shader backgrounds (they fall back to the CPU-drawn ones), no 3D skin or cape
+  previews (vanilla's `skin` takes a `PlayerModel` there), no friend-list rebuild on account switch (the friend list
+  does not exist), file dialogs through tinyfd instead of SDL.
+- **1.21.x is not reachable with this layer.** It needs the remapping Loom plugin and mappings, Java 21 class files
+  (this tree compiles `--release 25`), and the whole GUI renders through `GuiGraphics`/`ResourceLocation` APIs that
+  26.1 replaced. That is a separate port, not a `//#if` layer.

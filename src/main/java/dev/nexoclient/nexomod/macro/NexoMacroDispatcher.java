@@ -58,7 +58,7 @@ public final class NexoMacroDispatcher {
 				continue;
 			}
 
-			boolean down = InputConstants.isKeyDown(macro.keyCode) && modifierDown(window, macro.modifier);
+			boolean down = dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(macro.keyCode) && modifierDown(window, macro.modifier);
 			boolean prevDown = wasDown.getOrDefault(macro.id, false);
 			wasDown.put(macro.id, down);
 
@@ -87,9 +87,9 @@ public final class NexoMacroDispatcher {
 	private static boolean modifierDown(Window window, NexoMacro.Modifier modifier) {
 		return switch (modifier) {
 			case NONE -> true;
-			case SHIFT -> InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
-			case CTRL -> InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
-			case ALT -> InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT);
+			case SHIFT -> dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_LSHIFT) || dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_RSHIFT);
+			case CTRL -> dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_LCONTROL) || dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_RCONTROL);
+			case ALT -> dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_LALT) || dev.nexoclient.nexomod.compat.NexoCompat.isKeyDown(InputConstants.KEY_RALT);
 		};
 	}
 

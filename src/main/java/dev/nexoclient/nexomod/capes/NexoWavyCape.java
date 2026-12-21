@@ -118,7 +118,7 @@ public final class NexoWavyCape {
 
 		poseStack.pushPose();
 		poseStack.translate(px / 16F, py / 16F, pz / 16F);
-		poseStack.rotateDegrees(Axis.YP, 180F);
+		dev.nexoclient.nexomod.compat.NexoCompat.rotateYaw180(poseStack);
 		poseStack.scale(1F / 16F, 1F / 16F, 1F / 16F);
 		collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(texture), (pose, consumer) -> build(pose, consumer, jx, jy, jz, light));
 		poseStack.popPose();

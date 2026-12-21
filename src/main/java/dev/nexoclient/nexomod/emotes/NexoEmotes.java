@@ -89,7 +89,7 @@ public final class NexoEmotes {
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1000,
 				player -> new PlayerAnimationController(player, (controller, state, animSetter) -> PlayState.STOP));
 		wheelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.emoteWheel",
-				InputConstants.Type.KEYBOARD, InputConstants.KEY_B, KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.KEY_B, KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(NexoEmotes::tick);
 		NexoEmoteRelay.register();
 	}

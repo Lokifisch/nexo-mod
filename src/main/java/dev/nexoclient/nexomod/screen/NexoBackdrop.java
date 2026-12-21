@@ -4,6 +4,7 @@ import org.joml.Matrix3x2fStack;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+//#if >=26.3
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
@@ -13,13 +14,14 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //#endif
 import com.mojang.renderpearl.api.pipeline.ShaderType;
+//#endif
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#if >=26.4
 import net.minecraft.client.gui.GuiPipeline;
 import dev.nexoclient.nexomod.util.NexoTextures;
-//#else
+//#elseif >=26.3
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 //#endif
@@ -81,6 +83,7 @@ public final class NexoBackdrop {
 	 * its pixels under Essential's hover pass, a static one never has.
 	 */
 	private static final Identifier PALETTE_TEXTURE = Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "sky_palette");
+//#if >=26.3
 //#if >=26.4
 	private static boolean paletteRegistered;
 	private static final java.util.Map<RenderPipeline, GuiPipeline> GUI_PIPELINES = new java.util.IdentityHashMap<>();
@@ -96,6 +99,7 @@ public final class NexoBackdrop {
 	private static boolean seeThroughPipelineTried;
 	/** Set once the shader failed to compile (a driver, or a resource pack replacing it). */
 	private static boolean skyBroken;
+//#endif
 
 	/** 5x5 pixel runes in the spirit of the enchanting table's, one row per byte. */
 	private static final int[][] RUNES = {
@@ -515,6 +519,7 @@ public final class NexoBackdrop {
 	// Sky: nebula, liquid chrome and the grid floor, on the GPU
 	// ------------------------------------------------------------------
 
+//#if >=26.3
 	/**
 	 * Draws the shader quad in GUI coordinates; false if the shader can't be used.
 	 * The quad's colour carries {@code info} in RGB and the mode in alpha; u runs
@@ -583,6 +588,12 @@ public final class NexoBackdrop {
 		paletteVersion = NexoStyle.version;
 		paletteAmount = amount;
 	}
+//#else
+	/** Before 26.3 the shader pipeline API is different and not ported: backgrounds fall back to the CPU-drawn ones. */
+	private static boolean drawSky(GuiGraphicsExtractor graphics, int guiWidth, int guiHeight, int mode, int info, float u0) {
+		return false;
+	}
+//#endif
 
 	/**
 	 * The starfield background on the GPU: the CPU-drawn {@link Starfield}'s stars
@@ -615,6 +626,7 @@ public final class NexoBackdrop {
 		}
 	}
 
+//#if >=26.3
 	/**
 	 * Vanilla's opaque menu-background pipeline with the sky shader in place of its
 	 * fragment shader, and a depth test that always passes: Essential can start the
@@ -692,4 +704,5 @@ public final class NexoBackdrop {
 			return null;
 		}
 	}
+//#endif
 }

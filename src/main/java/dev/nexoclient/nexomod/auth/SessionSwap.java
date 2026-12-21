@@ -5,12 +5,18 @@ import java.util.concurrent.CompletableFuture;
 
 import com.mojang.authlib.exceptions.AuthenticationException;
 import com.mojang.authlib.minecraft.UserApiService;
+//#if >=26.3
 import com.mojang.authlib.services.MinecraftServicesDiscoveryService;
+//#else
+import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
+//#endif
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.social.PlayerSocialManager;
+//#if >=26.2
 import net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler;
+//#endif
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
 import net.minecraft.util.Util;
 
@@ -69,8 +75,10 @@ public final class SessionSwap {
 		// no need to capture the original instance via a constructor-wrapping mixin.
 //#if >=26.4
 		MinecraftServicesDiscoveryService discovery = MinecraftServicesDiscoveryService.create(mc.getProxy(), true, net.minecraft.SharedConstants.getCurrentVersion().id());
-//#else
+//#elseif >=26.3
 		MinecraftServicesDiscoveryService discovery = MinecraftServicesDiscoveryService.create(mc.getProxy(), true);
+//#else
+		YggdrasilAuthenticationService discovery = new YggdrasilAuthenticationService(mc.getProxy());
 //#endif
 		UserApiService userApiService = discovery.createUserApiService(user.getAccessToken());
 		accessor.nexomod$setUserApiService(userApiService);
@@ -105,8 +113,10 @@ public final class SessionSwap {
 		Minecraft mc = Minecraft.getInstance();
 //#if >=26.4
 		rebuildSocial(mc, MinecraftServicesDiscoveryService.createOffline(mc.getProxy(), net.minecraft.SharedConstants.getCurrentVersion().id()), UserApiService.OFFLINE, user, properties);
-//#else
+//#elseif >=26.3
 		rebuildSocial(mc, MinecraftServicesDiscoveryService.createOffline(mc.getProxy()), UserApiService.OFFLINE, user, properties);
+//#else
+		rebuildSocial(mc, YggdrasilAuthenticationService.createOffline(mc.getProxy()), UserApiService.OFFLINE, user, properties);
 //#endif
 
 		NexoMod.LOGGER.info("Offline session for {} has been applied", user.getName());
@@ -124,18 +134,27 @@ public final class SessionSwap {
 	 */
 	private static final java.util.concurrent.atomic.AtomicInteger SOCIAL_GENERATION = new java.util.concurrent.atomic.AtomicInteger();
 
+//#if >=26.3
 	private static void rebuildSocial(Minecraft mc, MinecraftServicesDiscoveryService discovery,
+//#else
+	private static void rebuildSocial(Minecraft mc, YggdrasilAuthenticationService discovery,
+//#endif
 			UserApiService userApiService, User user, CompletableFuture<?> properties) {
 		MinecraftUserAccessor accessor = (MinecraftUserAccessor) (Object) mc;
+//#if >=26.3
 		var oldPresence = mc.getPlayerSocialManager().getPresenceHandler();
 		Util.nonCriticalIoPool().execute(oldPresence::sendOfflinePresence);
+//#endif
+//#if >=26.2
 		accessor.nexomod$getRemoteFriendListUpdateHandler().close();
+//#endif
 		int generation = SOCIAL_GENERATION.incrementAndGet();
 		properties.thenRunAsync(() -> {
 			// A later switch already replaced this one.
 			if (generation != SOCIAL_GENERATION.get()) {
 				return;
 			}
+//#if >=26.2
 			var friends = discovery.createFriendsService(user.getAccessToken());
 			RemoteFriendListUpdateHandler handler = new RemoteFriendListUpdateHandler(friends, mc);
 			PlayerSocialManager manager = new PlayerSocialManager(mc, userApiService, friends, handler);
@@ -144,6 +163,10 @@ public final class SessionSwap {
 			if (manager.isFriendListEnabled()) {
 				handler.start();
 			}
+//#else
+			// 26.1 has no friend list: only the block list is bound to the account.
+			accessor.nexomod$setPlayerSocialManager(new PlayerSocialManager(mc, userApiService));
+//#endif
 		}, mc);
 	}
 }

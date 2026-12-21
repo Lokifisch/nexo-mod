@@ -81,7 +81,7 @@ public final class NexoAimAssist {
 	public static void register() {
 		// Unbound by default, like the other Tactical toggles.
 		toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.aimAssist",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(NexoAimAssist::tick);
 	}
 

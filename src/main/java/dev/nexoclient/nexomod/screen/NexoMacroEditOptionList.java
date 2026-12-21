@@ -115,7 +115,7 @@ public class NexoMacroEditOptionList extends NexoOptionList {
 
 			private static Component keyLabel(NexoMacro macro) {
 				return macro.keyCode >= 0
-						? InputConstants.Type.KEYBOARD.getOrCreate(macro.keyCode).getDisplayName()
+						? dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD.getOrCreate(macro.keyCode).getDisplayName()
 						: Component.translatable("nexomod.macros.unbound");
 			}
 		}

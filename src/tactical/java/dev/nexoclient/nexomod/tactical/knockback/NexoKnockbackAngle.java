@@ -45,7 +45,7 @@ public final class NexoKnockbackAngle {
 
 	public static void register() {
 		key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nexomod.knockbackAngle",
-				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+				dev.nexoclient.nexomod.compat.NexoCompat.KEYBOARD, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
 		ClientTickEvents.END_CLIENT_TICK.register(NexoKnockbackAngle::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			held = false;

@@ -7,7 +7,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.culling.Frustum;
+//#if >=26.3
 import net.minecraft.client.renderer.extract.LevelExtractor;
+//#else
+import net.minecraft.client.renderer.ScreenEffectRenderer;
+//#endif
 import net.minecraft.world.level.block.state.BlockState;
 
 import dev.nexoclient.nexomod.screen.NexoConfig;
@@ -29,10 +33,18 @@ import dev.nexoclient.nexomod.screen.NexoConfig;
  * {@code LevelExtractor} in 26.3; its caller still null-checks the result, so null is the
  * supported way to say "nothing is blocking the view".
  */
+//#if >=26.3
 @Mixin(LevelExtractor.class)
+//#else
+@Mixin(ScreenEffectRenderer.class)
+//#endif
 public class BedrockHoleWallOverlayMixin {
 	@Inject(method = "getViewBlockingState", at = @At("RETURN"), cancellable = true)
+//#if >=26.3
 	private static void nexomod$seeThroughWallWhileFinding(LocalPlayer player, Frustum frustum, CallbackInfoReturnable<BlockState> cir) {
+//#else
+	private static void nexomod$seeThroughWallWhileFinding(net.minecraft.world.entity.player.Player player, CallbackInfoReturnable<BlockState> cir) {
+//#endif
 		if (cir.getReturnValue() != null && NexoConfig.get().bedrockHoleFinderEnabled()) {
 			cir.setReturnValue(null);
 		}
