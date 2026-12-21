@@ -114,7 +114,8 @@ public final class NexoKeystrokesHud implements HudElement {
 	private static boolean loggedFirstCall = false;
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		if (!loggedFirstCall) {
 			loggedFirstCall = true;
 			NexoMod.LOGGER.info("[nexomod] KeystrokesHud.extractRenderState is being called.");

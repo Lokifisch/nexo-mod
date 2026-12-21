@@ -517,7 +517,8 @@ public final class NexoStatsHud implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		if (NexoHudVisibility.hidden()) {
 			return;
 		}

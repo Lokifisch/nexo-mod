@@ -82,7 +82,7 @@ public final class NexoWhois {
 				.then(ClientCommands.argument("name", StringArgumentType.word())
 						.suggests((ctx, builder) -> {
 							String typed = builder.getRemaining().toLowerCase(Locale.ROOT);
-							for (String online : ctx.getSource().getOnlinePlayerNames()) {
+							for (String online : net.minecraft.client.Minecraft.getInstance().getConnection().getOnlinePlayers().stream().map(i -> i.getProfile().name()).toList()) {
 								if (online.toLowerCase(Locale.ROOT).startsWith(typed)) {
 									builder.suggest(online);
 								}

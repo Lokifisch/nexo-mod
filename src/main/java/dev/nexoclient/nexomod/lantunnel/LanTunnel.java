@@ -67,7 +67,7 @@ public final class LanTunnel {
 
 	public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("nexolan")
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.literal("stop").executes(ctx -> {
 					LanTunnelSession activeSession = session;
 					if (activeSession != null && activeSession.state != LanTunnelSession.State.STOPPED) {

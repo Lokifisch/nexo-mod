@@ -128,9 +128,9 @@ dependencies {
 		include(implementation("com.twelvemonkeys.${it}:3.12.0") { transitive = false })
 	}
 
-	include(implementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:${project.pal_version}"))
-	// Its loader-independent half: a separate artifact the Fabric jar does not nest.
-	include(implementation("com.zigythebird.playeranim:PlayerAnimationLibCore:${project.pal_version}"))
+	// PAL 1.3.0 (the first build for 26.4) refuses to load jar-in-jar, so it is no longer
+	// bundled: compile against it, depend on it, and let the launcher install it.
+	compileOnly files("libs/PlayerAnimationLibMerged-1.3.0+mc.26.x.jar")
 	// Ships with Minecraft 26.3; just not on the compile classpath. The wardrobe's file picker.
 	compileOnly "org.lwjgl:lwjgl-sdl:3.4.3"
 	// To change the versions see the gradle.properties file

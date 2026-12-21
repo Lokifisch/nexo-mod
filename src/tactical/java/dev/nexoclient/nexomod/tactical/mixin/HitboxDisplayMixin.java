@@ -7,7 +7,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+import net.minecraft.resources.ResourceKey;
 
 import dev.nexoclient.nexomod.screen.NexoConfig;
 
@@ -19,7 +20,7 @@ import dev.nexoclient.nexomod.screen.NexoConfig;
 @Mixin(DebugScreenEntryList.class)
 public class HitboxDisplayMixin {
 	@Inject(method = "isCurrentlyEnabled", at = @At("HEAD"), cancellable = true)
-	private void nexomod$hitboxes(Identifier id, CallbackInfoReturnable<Boolean> cir) {
+	private void nexomod$hitboxes(ResourceKey<DebugScreenEntry> id, CallbackInfoReturnable<Boolean> cir) {
 		if (id.equals(DebugScreenEntries.ENTITY_HITBOXES) && NexoConfig.get().hitboxDisplayEnabled()) {
 			cir.setReturnValue(true);
 		}

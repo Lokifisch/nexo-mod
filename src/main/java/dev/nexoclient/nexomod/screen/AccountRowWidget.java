@@ -91,7 +91,9 @@ public class AccountRowWidget extends AbstractButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		int x0 = getX();
 		int y0 = getY();
 		int x1 = getX() + getWidth();
@@ -100,7 +102,7 @@ public class AccountRowWidget extends AbstractButton {
 		if (isCurrent) {
 			graphics.fill(x0, y0, x1, y1, NexoStyle.PANEL_BG_RAISED);
 			graphics.fill(x0, y0, x0 + 2, y1, NexoStyle.TEXT_ACTIVE_ACCENT);
-		} else if (isHoveredOrFocused()) {
+		} else if ((isHovered() || isFocused())) {
 			graphics.fill(x0, y0, x1, y1, NexoStyle.PANEL_BG_RAISED);
 			graphics.fill(x0, y0, x0 + 2, y1, NexoStyle.BORDER_DIM);
 		}

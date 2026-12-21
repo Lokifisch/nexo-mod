@@ -52,7 +52,9 @@ public class NexoEmoteWheelScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		hovered = updateHover(mouseX, mouseY);
 		int cx = width / 2;
 		int cy = height / 2;
@@ -75,7 +77,7 @@ public class NexoEmoteWheelScreen extends Screen {
 			if (emotes[i] != null) {
 				NexoEmotes.Emote emote = emotes[i];
 				NexoWardrobeScreen.drawPosed(graphics, emote.pose(), 5F, -24F, x - 18, y0 + 3, x + 18, y1 - 13);
-				graphics.centeredText(font, font.substrByWidth(emote.name(), SLOT_SIZE - 6).getString(), x, y1 - 11, hot ? NexoStyle.TEXT_PRIMARY : NexoStyle.MUTED);
+				graphics.centeredText(font, font.substrByWidth(emote.name(), SLOT_SIZE - 6).getString(Integer.MAX_VALUE), x, y1 - 11, hot ? NexoStyle.TEXT_PRIMARY : NexoStyle.MUTED);
 			}
 		}
 		Component label = hovered >= 0 ? emotes[hovered].name() : title;

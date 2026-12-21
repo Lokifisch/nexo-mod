@@ -100,9 +100,19 @@ public final class NexoShulkerPreview {
 	}
 
 	/** The shulker's dye colour as ARGB; an undyed box gets vanilla's purple. */
+	/** Vanilla's dye texture colours; 26.4 no longer exposes them on {@code DyeColor}. */
+	private static int dyeRgb(net.minecraft.world.item.DyeColor c) {
+		return switch (c) {
+			case WHITE -> 0xF9FFFE; case ORANGE -> 0xF9801D; case MAGENTA -> 0xC74EBD; case LIGHT_BLUE -> 0x3AB3DA;
+			case YELLOW -> 0xFED83D; case LIME -> 0x80C71F; case PINK -> 0xF38BAA; case GRAY -> 0x474F52;
+			case LIGHT_GRAY -> 0x9D9D97; case CYAN -> 0x169C9C; case PURPLE -> 0x8932B8; case BLUE -> 0x3C44AA;
+			case BROWN -> 0x835432; case GREEN -> 0x5E7C16; case RED -> 0xB02E26; case BLACK -> 0x1D1D21;
+		};
+	}
+
 	private static int borderColor(ItemStack stack) {
 		if (stack.getItem() instanceof BlockItem b && b.getBlock() instanceof ShulkerBoxBlock box && box.getColor() != null) {
-			return 0xFF000000 | box.getColor().getTextureDiffuseColor();
+			return 0xFF000000 | dyeRgb(box.getColor());
 		}
 		return 0xFF956A9E;
 	}
@@ -131,7 +141,9 @@ public final class NexoShulkerPreview {
 				}
 				return !inPanel(click.x(), click.y()); // clicks on the grid must not reach the slots underneath
 			});
-			net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, dt) -> {
+			net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, graphics) -> {
+			final int mx = graphics.mouseX(), my = graphics.mouseY();
+			final float dt = graphics.partialTicks();
 				lastMx = mx;
 				lastMy = my;
 				// Polled, not read from key events: 26.x key codes are SDL's, and another mod may eat the event.
@@ -140,7 +152,8 @@ public final class NexoShulkerPreview {
 					pinned = ItemStack.EMPTY;
 					armed = true;
 				} else if (pinned.isEmpty() && armed) {
-					var slot = ((dev.nexoclient.nexomod.mixin.AbstractContainerScreenAccessor) s).nexomod$getHoveredSlot();
+					var widget = ((dev.nexoclient.nexomod.mixin.AbstractContainerScreenAccessor) s).nexomod$getHoveredSlot();
+					var slot = widget == null ? null : widget.slot();
 					if (slot != null && contentsOf(slot.getItem()).isPresent()) {
 						pinned = slot.getItem().copy();
 						pinX = Math.max(2, Math.min(mx + 8, s.width - PANEL_W - 2));

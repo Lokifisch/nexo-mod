@@ -15,7 +15,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
@@ -57,11 +57,11 @@ public final class NexoLocateCommand {
 			dispatcher.register(ClientCommands.literal("locate")
 					.then(ClientCommands.literal("structure")
 							.then(ClientCommands.argument("id", IdentifierArgument.id())
-									.suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(SeedLocator.structureIds(), builder))
+									.suggests((ctx, builder) -> SuggestionContext.suggestResource(SeedLocator.structureIds(), builder))
 									.executes(ctx -> locate(ctx, "structure"))))
 					.then(ClientCommands.literal("biome")
 							.then(ClientCommands.argument("id", IdentifierArgument.id())
-									.suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(SeedLocator.biomeIds(), builder))
+									.suggests((ctx, builder) -> SuggestionContext.suggestResource(SeedLocator.biomeIds(), builder))
 									.executes(ctx -> locate(ctx, "biome")))));
 
 			dispatcher.register(ClientCommands.literal("nexoseed")
@@ -70,7 +70,7 @@ public final class NexoLocateCommand {
 									.executes(NexoLocateCommand::setSeed)))
 					.then(ClientCommands.literal("version")
 							.then(ClientCommands.argument("version", StringArgumentType.word())
-									.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+									.suggests((ctx, builder) -> SuggestionContext.suggest(
 											java.util.Arrays.stream(WorldgenVersion.values()).map(WorldgenVersion::label), builder))
 									.executes(NexoLocateCommand::setVersion)))
 					.then(ClientCommands.literal("get").executes(NexoLocateCommand::getSeed))

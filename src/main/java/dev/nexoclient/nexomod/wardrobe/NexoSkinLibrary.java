@@ -16,7 +16,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import dev.nexoclient.nexomod.util.NexoTextures;
 import net.minecraft.resources.Identifier;
 
 import dev.nexoclient.nexomod.NexoMod;
@@ -272,7 +272,7 @@ public final class NexoSkinLibrary {
 	public static Identifier registerSkin(Identifier id, byte[] png) throws IOException {
 		checkSkin(png);
 		NativeImage image = SkinTextureDownloaderInvoker.nexomod$processLegacySkin(NativeImage.read(png), "wardrobe");
-		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+		NexoTextures.register(id, image);
 		return id;
 	}
 
@@ -281,7 +281,7 @@ public final class NexoSkinLibrary {
 		if (!NexoPngCheck.fits(png, MAX_FILE, MAX_CAPE_SIDE)) {
 			throw new NexoSkinApi.ApiException("nexomod.wardrobe.error.badImage");
 		}
-		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, NativeImage.read(png)));
+		NexoTextures.register(id, NativeImage.read(png));
 		return id;
 	}
 

@@ -778,6 +778,22 @@ def verify_mixin(index, report, mixin_cls, default_require):
     return summaries
 
 
+
+def declared_on_superclass(index, tname, name, desc=None, field=False):
+    """True when the member resolves only on a superclass of the target.
+
+    Audited against sponge-mixin 0.17.5: @Shadow, @Accessor and @Invoker scan only
+    the target class's own fields/methods, whatever the visibility. A member that
+    Mojang moved up the hierarchy fails at startup, so "found somewhere up the
+    chain" is an error; the mixin must name the declaring class instead.
+    """
+    for cls in index.hierarchy(tname):
+        for mm in (cls.fields if field else cls.methods):
+            if mm.name == name and (desc is None or mm.desc == desc):
+                return cls.name != tname
+    return False
+
+
 def verify_against_target(index, report, mixin_cls, target_cls, simple, default_require):
     tname = target_cls.name
 
@@ -798,6 +814,10 @@ def verify_against_target(index, report, mixin_cls, target_cls, simple, default_
             report.add(ERROR, simple, tname,
                        f"{where}: target field is {pretty_type(found.desc)}, mixin "
                        f"declares {pretty_type(f.desc)}")
+        elif declared_on_superclass(index, tname, f.name, field=True):
+            report.add(ERROR, simple, tname,
+                       f"{where}: field is declared on a superclass of {tname}, "
+                       f"unreachable from this mixin (use an @Accessor on its owner)")
 
     for m in mixin_cls.methods:
         # ---- @Shadow methods
@@ -815,6 +835,9 @@ def verify_against_target(index, report, mixin_cls, target_cls, simple, default_
                                + ", ".join(sorted({x.desc for x in loose})))
                 else:
                     report.add(ERROR, simple, tname, f"{where}: no such method on {tname}")
+            elif declared_on_superclass(index, tname, m.name, m.desc):
+                report.add(ERROR, simple, tname,
+                           f"{where}: method is declared on a superclass of {tname}, unreachable")
             continue
 
         # ---- @Accessor / @Invoker
@@ -830,6 +853,10 @@ def verify_against_target(index, report, mixin_cls, target_cls, simple, default_
                     break
             if found is None:
                 report.add(ERROR, simple, tname, f"{where}: no field {fname} on {tname}")
+            elif declared_on_superclass(index, tname, fname, field=True):
+                report.add(ERROR, simple, tname,
+                           f"{where}: field is declared on a superclass of {tname}; "
+                           f"put the accessor on the class that declares it")
             else:
                 hp, hret = split_params(m.desc)
                 if not hp and hret != "V":
@@ -860,6 +887,9 @@ def verify_against_target(index, report, mixin_cls, target_cls, simple, default_
                            f"{where}: descriptors on target are "
                            + ", ".join(sorted({x.desc for x in hits}))
                            + f"; invoker declares {m.desc}")
+            elif declared_on_superclass(index, tname, iname, m.desc):
+                report.add(ERROR, simple, tname,
+                           f"{where}: method is declared on a superclass of {tname}")
             continue
 
         # ---- injectors

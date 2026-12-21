@@ -117,7 +117,8 @@ public final class NexoHudSlots {
 
 	/** {@code inner}, drawn wherever {@code slot} has been dragged to. */
 	public static HudElement wrap(Slot slot, HudElement inner) {
-		return (graphics, delta) -> {
+		return (graphics) -> {
+			final net.minecraft.client.DeltaTracker delta = graphics.deltaTracker();
 			int gw = graphics.guiWidth();
 			int gh = graphics.guiHeight();
 			drawMoved(graphics, delta, inner, slot.offset(gw, gh), slot.scale(),
@@ -140,7 +141,7 @@ public final class NexoHudSlots {
 	static void drawMoved(GuiGraphicsExtractor graphics, DeltaTracker delta, HudElement inner, int[] offset,
 			float scale, int ax, int ay) {
 		if (offset[0] == 0 && offset[1] == 0 && scale == 1f) {
-			inner.extractRenderState(graphics, delta);
+			inner.extractRenderState(graphics);
 			return;
 		}
 		Matrix3x2fStack pose = graphics.pose();
@@ -152,7 +153,7 @@ public final class NexoHudSlots {
 				pose.scale(scale, scale);
 				pose.translate(-ax, -ay);
 			}
-			inner.extractRenderState(graphics, delta);
+			inner.extractRenderState(graphics);
 		} finally {
 			// A piece that throws must not leave the stack unbalanced for every piece after it.
 			pose.popMatrix();

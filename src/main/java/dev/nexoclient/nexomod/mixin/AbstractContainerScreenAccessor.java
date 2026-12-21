@@ -2,6 +2,7 @@ package dev.nexoclient.nexomod.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
@@ -22,6 +23,7 @@ public interface AbstractContainerScreenAccessor {
 	@Accessor("imageWidth")
 	int nexomod$getImageWidth();
 
-	@Accessor("hoveredSlot")
-	net.minecraft.world.inventory.Slot nexomod$getHoveredSlot();
+	/** 26.4 made slots widgets; this is the one under the mouse, or null. */
+	@Invoker("getHoveredSlot")
+	net.minecraft.client.gui.components.inventory.SlotWidget nexomod$getHoveredSlot();
 }

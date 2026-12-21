@@ -145,7 +145,7 @@ final class NexoModuleShell {
 					|| (widget instanceof NexoModuleRow && "nexomod.qol.enabled".equals(key))
 					|| (widget instanceof AbstractButton && "nexomod.qol.editLayout".equals(key));
 			if (replaced) {
-				widget.visible = false;
+				widget.setVisible(false);
 				widget.active = false;
 				widget.setSize(0, 0);
 				return;
@@ -154,7 +154,7 @@ final class NexoModuleShell {
 			// heading slot above the rows, instead of taking a row of its own.
 			if (widget instanceof NexoSectionHeading heading && !shownAny[0]) {
 				firstHeading = heading.getMessage();
-				widget.visible = false;
+				widget.setVisible(false);
 				widget.setSize(0, 0);
 				return;
 			}
@@ -255,7 +255,7 @@ final class NexoModuleShell {
 				Item item = entry.item();
 				item.setPosition(x0 + PAD - 2, y);
 				item.setWidth(sidebarWidth - PAD * 2 + 4);
-				item.visible = y >= listTop() && y + ITEM_HEIGHT <= listTop() + listHeight();
+				item.setVisible(y >= listTop() && y + ITEM_HEIGHT <= listTop() + listHeight());
 			}
 			y += ITEM_HEIGHT;
 		}
@@ -402,7 +402,7 @@ final class NexoModuleShell {
 		pose.translate(cx - (bounds.left() + bounds.width() / 2F) * scale, cy - (bounds.top() + bounds.height() / 2F) * scale);
 		pose.scale(scale, scale);
 		try {
-			hud.renderer().extractRenderState(graphics, mc.getDeltaTracker());
+			hud.renderer().extractRenderState(graphics);
 		} finally {
 			pose.popMatrix();
 			graphics.disableScissor();
@@ -448,9 +448,11 @@ final class NexoModuleShell {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 			NexoQolOverlayScreen.drawModMenuTab(graphics, Minecraft.getInstance().font, getX(), getY());
-			if (isHoveredOrFocused()) {
+			if ((isHovered() || isFocused())) {
 				graphics.fill(getX(), getY() + getHeight() + 1, getX() + getWidth(), getY() + getHeight() + 2, NexoStyle.ACCENT);
 			}
 		}
@@ -482,7 +484,9 @@ final class NexoModuleShell {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 			Font font = Minecraft.getInstance().font;
 			int ix0 = getX();
 			int iy0 = getY();
@@ -492,7 +496,7 @@ final class NexoModuleShell {
 			if (selected) {
 				NexoShapes.outlined(graphics, ix0, iy0, ix1, iy1, NexoStyle.mix(NexoStyle.PANEL, NexoStyle.ACCENT, 0.16F),
 						NexoStyle.ACCENT, 4);
-			} else if (isHoveredOrFocused()) {
+			} else if ((isHovered() || isFocused())) {
 				NexoShapes.fillRoundedFast(graphics, ix0, iy0, ix1, iy1, NexoStyle.fade(NexoStyle.ACCENT, 0.08F), 4);
 			}
 			Matrix3x2fStack pose = graphics.pose();
@@ -534,7 +538,9 @@ final class NexoModuleShell {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 			Font font = Minecraft.getInstance().font;
 			boolean on = module.enabled().getAsBoolean();
 			int sx0 = getX();
@@ -542,11 +548,11 @@ final class NexoModuleShell {
 			int sx1 = sx0 + getWidth();
 			int sy1 = sy0 + getHeight();
 			if (on) {
-				NexoShapes.glow(graphics, sx0, sy0, sx1, sy1, NexoStyle.ACCENT, 4, isHoveredOrFocused() ? 0.26F : 0.18F);
+				NexoShapes.glow(graphics, sx0, sy0, sx1, sy1, NexoStyle.ACCENT, 4, (isHovered() || isFocused()) ? 0.26F : 0.18F);
 			}
 			NexoShapes.outlined(graphics, sx0, sy0, sx1, sy1,
 					on ? NexoStyle.mix(NexoStyle.PANEL, NexoStyle.ACCENT, 0.16F) : NexoStyle.FIELD,
-					on ? NexoStyle.ACCENT : isHoveredOrFocused() ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.6F) : NexoStyle.CONTROL, 4);
+					on ? NexoStyle.ACCENT : (isHovered() || isFocused()) ? NexoStyle.mix(NexoStyle.CONTROL, NexoStyle.ACCENT, 0.6F) : NexoStyle.CONTROL, 4);
 			Component label = Component.translatable(on ? "nexomod.qol.card.enabled" : "nexomod.qol.card.disabled");
 			small(graphics, font, label.getString(), sx0 + 7, sy0 + 6, on ? NexoStyle.TEXT_PRIMARY : NexoStyle.MUTED, true);
 			int tx1 = sx1 - 4;

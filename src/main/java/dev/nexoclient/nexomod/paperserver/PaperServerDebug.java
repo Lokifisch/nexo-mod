@@ -39,7 +39,7 @@ public final class PaperServerDebug {
 
 	public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("nexopaperdebug")
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
 				.then(Commands.literal("convert")
 						.executes(ctx -> convert(ctx, false))
 						.then(Commands.literal("acceptEula").executes(ctx -> convert(ctx, true))))

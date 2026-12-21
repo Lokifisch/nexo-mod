@@ -53,7 +53,8 @@ public final class NexoHudCleaner {
 	 */
 	private record ManagedElement(HudElement original, NexoVanillaHud.Entry entry) implements HudElement {
 		@Override
-		public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+		public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 			if (entry.hidden().getAsBoolean()) {
 				return;
 			}

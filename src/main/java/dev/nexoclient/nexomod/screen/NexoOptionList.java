@@ -128,10 +128,12 @@ public abstract class NexoOptionList extends ContainerObjectSelectionList<NexoOp
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float tickDelta = graphics.partialTicks();
 			elements.forEach(button -> {
 				button.setY(getContentY());
-				button.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+				button.extractRenderState(graphics);
 			});
 		}
 

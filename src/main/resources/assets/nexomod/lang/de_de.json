@@ -822,6 +822,7 @@
   "nexomod.store.blocked": "Kann nicht an: Konflikt mit oder fehlt: %s",
   "nexomod.store.uninstall": "Entfernen",
   "nexomod.store.uninstall.ask": "%s deinstallieren?",
+  "nexomod.store.partly": "%s ist teilweise aus; für den Rest neu starten.",
   "nexomod.store.unpatched": "%s entladen; einiges bleibt bis zum Neustart",
   "nexomod.store.removedLater": "%s ist aus und wird beim Beenden gelöscht",
   "nexomod.store.page.mods": "Mods",
@@ -842,5 +843,10 @@
   "nexomod.store.adding": "Wird hinzugefügt…",
   "nexomod.store.add.ask": "Diese Mods hinzufügen?",
   "nexomod.store.add.body": "Diese Dateien hat niemand geprüft. Eine Mod kann alles, was das Spiel kann, also füge nur vertrauenswürdige hinzu. Sie werden in den Mods-Ordner kopiert und laufen jetzt und bei jedem Start.",
-  "nexomod.store.settings": "Optionen"
+  "nexomod.store.settings": "Optionen",
+  "nexomod.store.favorite": "Favorit",
+  "nexomod.store.unfavorite": "Kein Favorit",
+  "nexomod.store.side.client": "Client",
+  "nexomod.store.side.server": "Server",
+  "nexomod.store.side.both": "Client & Server"
 }

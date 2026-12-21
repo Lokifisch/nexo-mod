@@ -21,7 +21,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -40,6 +40,16 @@ public final class NexoModStoreScreen extends Screen {
 	private static final int CARD = 68;
 	private static final int GAP = 4;
 	private static final int SETTINGS = 54;
+	private static final int STAR = 16;
+	private static final int GOLD = 0xFFFFC83C;
+	private static final int CLIENT_SIDE = 0xFF38BDF8;
+	private static final int SERVER_SIDE = 0xFFFB923C;
+	private static final long FADE_MS = 180;
+	/** When this page or filter was last opened, for the fade in. */
+	private long shownAt;
+	/** Where a row's controls start, counted back from {@link #right()}. */
+	private static final int STAR_END = Switch.WIDTH + 10 + STAR;
+	private static final int SETTINGS_END = STAR_END + 4 + SETTINGS;
 	/** Files asked about at once; more would not fit the dialog. */
 	private static final int MAX_FILES = 5;
 
@@ -174,6 +184,7 @@ public final class NexoModStoreScreen extends Screen {
 					int tab = font.width(name) + 18;
 					addRenderableWidget(new Tab(x, 44, tab, 18, name, filter == each, () -> {
 						filter = each;
+						shownAt = System.currentTimeMillis();
 						offset = 0;
 						rebuildWidgets();
 					}));
@@ -216,6 +227,7 @@ public final class NexoModStoreScreen extends Screen {
 
 	private void open(Page next) {
 		page = next;
+		shownAt = System.currentTimeMillis();
 		offset = 0;
 		status = Component.empty();
 		rebuildWidgets();
@@ -240,6 +252,8 @@ public final class NexoModStoreScreen extends Screen {
 		return installed.stream()
 				.filter(m -> filter == Filter.ALL || m.on() == (filter == Filter.ON))
 				.filter(m -> m.name().toLowerCase(Locale.ROOT).contains(needle) || m.id().contains(needle))
+				// Starred first; the list is already by name and the sort keeps that.
+				.sorted(java.util.Comparator.comparing(m -> !Favorites.ids().contains(m.id())))
 				.toList();
 	}
 
@@ -257,13 +271,15 @@ public final class NexoModStoreScreen extends Screen {
 						mod.on(), () -> toggle(mod));
 				flip.active = !mod.fixed();
 				rowWidgets.add(addRenderableWidget(flip));
+				rowWidgets.add(addRenderableWidget(new Star(right() - STAR_END, top() + (i - offset) * ROW + 4,
+						Favorites.ids().contains(mod.id()), Component.literal(mod.name()), () -> favorite(mod))));
 				var config = configs.get(mod.id());
 				if (config != null && mod.loaded() && mod.on()) {
 					rowWidgets.add(addRenderableWidget(Button.builder(Component.translatable("nexomod.store.settings"), b -> {
 						Screen made = config.apply(this);
 						if (made != null) minecraft.gui.setScreen(made);
 						else status = Component.translatable("nexomod.store.toggleFailed");
-					}).bounds(right() - Switch.WIDTH - SETTINGS - 12, top() + (i - offset) * ROW + 4, SETTINGS, 16).build()));
+					}).bounds(right() - SETTINGS_END, top() + (i - offset) * ROW + 4, SETTINGS, 16).build()));
 				}
 			}
 		} else if (page == Page.STORE && hits != null) {
@@ -288,8 +304,14 @@ public final class NexoModStoreScreen extends Screen {
 		return true;
 	}
 
+	private void favorite(Installed.Mod mod) {
+		Favorites.toggle(mod.id());
+		layoutRows();
+	}
+
 	private Component[] menuLines() {
 		return new Component[] {Component.translatable(menu.on() ? "nexomod.store.turnOff" : "nexomod.store.turnOn"),
+				Component.translatable(Favorites.ids().contains(menu.id()) ? "nexomod.store.unfavorite" : "nexomod.store.favorite"),
 				Component.translatable("nexomod.store.uninstall")};
 	}
 
@@ -302,10 +324,11 @@ public final class NexoModStoreScreen extends Screen {
 		if (menu != null) {
 			Installed.Mod mod = menu;
 			int line = (int) Math.floor((event.y() - menuY - 2) / 16);
-			boolean inside = event.x() >= menuX && event.x() < menuX + menuWidth() && line >= 0 && line < 2;
+			boolean inside = event.x() >= menuX && event.x() < menuX + menuWidth() && line >= 0 && line < 3;
 			menu = null;
 			if (inside) {
 				if (line == 0) toggle(mod);
+				else if (line == 1) favorite(mod);
 				else askUninstall(mod);
 			}
 			return true;
@@ -316,7 +339,7 @@ public final class NexoModStoreScreen extends Screen {
 			if (i < Math.min(mods.size(), offset + rows()) && !mods.get(i).fixed()) {
 				menu = mods.get(i);
 				menuX = Math.min((int) event.x(), width - menuWidth() - 2);
-				menuY = Math.min((int) event.y(), height - 38);
+				menuY = Math.min((int) event.y(), height - 54);
 				return true;
 			}
 		}
@@ -324,7 +347,9 @@ public final class NexoModStoreScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		graphics.fill(0, 0, width, height, NexoStyle.PANEL_BG);
 		graphics.fill(0, 0, RAIL, height, NexoStyle.PANEL);
 		graphics.fill(RAIL, 0, RAIL + 1, height, NexoStyle.LINE);
@@ -332,20 +357,23 @@ public final class NexoModStoreScreen extends Screen {
 		if (page == Page.MODS) extractMods(graphics, mouseX, mouseY);
 		else if (page == Page.STORE) extractStore(graphics, mouseX, mouseY);
 		else extractAdd(graphics);
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		super.extractRenderState(graphics);
+		// Everything right of the rail comes up out of the background.
+		float left = 1F - (System.currentTimeMillis() - shownAt) / (float) FADE_MS;
+		if (left > 0) graphics.fill(RAIL + 1, 2, width, height, NexoStyle.fade(NexoStyle.INK, Math.min(1F, left)));
 		if (!status.getString().isEmpty()) {
 			graphics.text(font, font.plainSubstrByWidth(status.getString(), right() - left()), left(), height - 12, NexoStyle.TEXT_SECONDARY);
 		}
 		if (menu != null) {
 			int w = menuWidth();
-			NexoShapes.outlined(graphics, menuX, menuY, menuX + w, menuY + 36, NexoStyle.RAISED, NexoStyle.ACCENT, 4);
+			NexoShapes.outlined(graphics, menuX, menuY, menuX + w, menuY + 52, NexoStyle.RAISED, NexoStyle.ACCENT, 4);
 			Component[] lines = menuLines();
 			for (int i = 0; i < lines.length; i++) {
 				int y = menuY + 2 + i * 16;
 				if (mouseX >= menuX && mouseX < menuX + w && mouseY >= y && mouseY < y + 16) {
 					graphics.fill(menuX + 1, y, menuX + w - 1, y + 16, NexoStyle.FIELD);
 				}
-				graphics.text(font, lines[i], menuX + 8, y + 4, i == 1 ? NexoStyle.DANGER : NexoStyle.TEXT_PRIMARY);
+				graphics.text(font, lines[i], menuX + 8, y + 4, i == 2 ? NexoStyle.DANGER : NexoStyle.TEXT_PRIMARY);
 			}
 		}
 	}
@@ -373,7 +401,19 @@ public final class NexoModStoreScreen extends Screen {
 			String note = mod.on() != mod.loaded() || HotLoader.unloaded(mod.file())
 					? Component.translatable("nexomod.store.restart").getString()
 					: mod.fixed() ? Component.translatable("nexomod.store.fixed").getString() : "";
-			int end = right() - Switch.WIDTH - 12 - (configs.containsKey(mod.id()) && mod.loaded() && mod.on() ? SETTINGS + 6 : 0);
+			Component side = Component.translatable("nexomod.store.side." + switch (mod.environment()) {
+				case "client" -> "client";
+				case "server" -> "server";
+				default -> "both";
+			});
+			// Chips line up whether or not the row has a Settings button.
+			int chip = right() - SETTINGS_END - 6 - font.width(side) - 10;
+			// On a narrow window the name matters more than the chip.
+			boolean room = chip - left() - 36 >= 120;
+			if (room) {
+				sideChip(graphics, mod.environment(), side, chip, y + 6, font.width(side) + 10);
+			}
+			int end = room ? chip - 6 : right() - SETTINGS_END - 6;
 			int noteWidth = Math.min(font.width(note), (end - left()) / 2);
 			int space = end - left() - 36 - noteWidth;
 			graphics.text(font, font.plainSubstrByWidth(mod.name(), space), left() + 29, y + 3,
@@ -381,6 +421,17 @@ public final class NexoModStoreScreen extends Screen {
 			graphics.text(font, font.plainSubstrByWidth(mod.version(), space), left() + 29, y + 13, NexoStyle.MUTED);
 			graphics.text(font, font.plainSubstrByWidth(note, noteWidth), end - noteWidth, y + 8, NexoStyle.TEXT_SECONDARY);
 		}
+	}
+
+	/** Client in one colour, server in the other, a run from one to the other for both. */
+	private void sideChip(GuiGraphicsExtractor graphics, String environment, Component side, int x, int y, int w) {
+		int from = environment.equals("server") ? SERVER_SIDE : CLIENT_SIDE;
+		int to = environment.equals("client") ? CLIENT_SIDE : SERVER_SIDE;
+		for (int i = 0; i < w; i++) {
+			int inset = i == 0 || i == w - 1 ? 2 : i == 1 || i == w - 2 ? 1 : 0;
+			graphics.fill(x + i, y + inset, x + i + 1, y + 13 - inset, NexoStyle.mix(from, to, i / (float) (w - 1)));
+		}
+		graphics.text(font, side, x + 5, y + 3, NexoStyle.INK, false);
 	}
 
 	private void extractStore(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -414,7 +465,7 @@ public final class NexoModStoreScreen extends Screen {
 
 	private void icon(GuiGraphicsExtractor graphics, Identifier icon, String name, int x, int y, int size) {
 		if (icon != null) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0F, 0F, size, size, Icons.SIZE, Icons.SIZE, Icons.SIZE, Icons.SIZE);
+			graphics.blit(GuiPipeline.TEXTURED, icon, x, y, 0F, 0F, size, size, Icons.SIZE, Icons.SIZE, Icons.SIZE, Icons.SIZE);
 			return;
 		}
 		graphics.fill(x, y, x + size, y + size, NexoStyle.FIELD);
@@ -494,8 +545,17 @@ public final class NexoModStoreScreen extends Screen {
 			}
 			if (mod.on()) {
 				boolean unpatched = HotLoader.unload(mod.file());
+				// Loaded at startup: there is no earlier code to put back, so silence what it injected.
+				HotLoader.Muted muted = null;
+				try {
+					if (!unpatched && mod.loaded()) muted = HotLoader.mute(mod.file());
+				} catch (Exception e) {
+					// It is still switched off for the next start.
+					NexoMod.LOGGER.warn("[nexomod] Could not silence {} now.", mod.id(), e);
+				}
 				Installed.set(mod, false);
 				status = unpatched ? Component.translatable("nexomod.store.unpatched", mod.name())
+						: muted != null ? Component.translatable("nexomod.store.partly", mod.name())
 						: mod.loaded() ? Component.translatable("nexomod.store.offLater", mod.name()) : Component.empty();
 			} else {
 				java.nio.file.Path file = Installed.set(mod, true);
@@ -636,6 +696,60 @@ public final class NexoModStoreScreen extends Screen {
 		minecraft.gui.setScreen(parent);
 	}
 
+	/** Filled gold when the mod is a favourite, an outline when not. */
+	private static final class Star extends net.minecraft.client.gui.components.AbstractButton {
+		private static final String[] SHAPE = {
+				"....#....",
+				"...###...",
+				"...###...",
+				"#########",
+				".#######.",
+				"..#####..",
+				"..#####..",
+				".###.###.",
+				".#.....#."};
+		private final boolean filled;
+		private final Runnable press;
+
+		Star(int x, int y, boolean filled, Component name, Runnable press) {
+			super(x, y, STAR, STAR, name);
+			this.filled = filled;
+			this.press = press;
+		}
+
+		@Override
+		public void onPress(net.minecraft.client.input.InputWithModifiers input) {
+			press.run();
+		}
+
+		@Override
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
+			int colour = filled ? GOLD : (isHovered() || isFocused()) ? NexoStyle.TEXT_PRIMARY : NexoStyle.MUTED;
+			for (int row = 0; row < SHAPE.length; row++) {
+				for (int column = 0; column < SHAPE[row].length(); column++) {
+					if (!set(column, row)) continue;
+					// An empty star is its edge: the pixels with a neighbour outside the shape.
+					if (filled || !set(column - 1, row) || !set(column + 1, row) || !set(column, row - 1) || !set(column, row + 1)) {
+						int x = getX() + 3 + column;
+						int y = getY() + 3 + row;
+						graphics.fill(x, y, x + 1, y + 1, colour);
+					}
+				}
+			}
+		}
+
+		private static boolean set(int column, int row) {
+			return row >= 0 && row < SHAPE.length && column >= 0 && column < SHAPE[row].length() && SHAPE[row].charAt(column) == '#';
+		}
+
+		@Override
+		protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput output) {
+			defaultButtonNarrationText(output);
+		}
+	}
+
 	/** Flat until it is the selected one. */
 	private static final class Tab extends net.minecraft.client.gui.components.AbstractButton {
 		private final boolean selected;
@@ -653,12 +767,14 @@ public final class NexoModStoreScreen extends Screen {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 			int x = getX(), y = getY();
 			if (selected) {
 				graphics.fill(x, y, x + getWidth(), y + getHeight(), NexoStyle.mix(NexoStyle.INK, NexoStyle.ACCENT, 0.18F));
 				graphics.fill(x, y + getHeight() - 2, x + getWidth(), y + getHeight(), NexoStyle.ACCENT);
-			} else if (isHoveredOrFocused()) {
+			} else if ((isHovered() || isFocused())) {
 				graphics.fill(x, y, x + getWidth(), y + getHeight(), NexoStyle.RAISED);
 			}
 			graphics.centeredText(net.minecraft.client.Minecraft.getInstance().font, getMessage(), x + getWidth() / 2,

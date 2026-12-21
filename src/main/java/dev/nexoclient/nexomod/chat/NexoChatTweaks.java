@@ -156,7 +156,7 @@ public final class NexoChatTweaks {
 			if (mentioned && !own) {
 				result = Component.empty().withStyle(ChatFormatting.GOLD).append(result);
 				client.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance
-						.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING, 1.0F));
+						.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING, 1.0F, 1.0F));
 			}
 		}
 		if (copyClick) {

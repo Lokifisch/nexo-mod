@@ -129,7 +129,7 @@ final class SeedWorldgen {
 		// ponytail: default / non-large-biome / non-amplified world presets only; a
 		// custom-preset world needs the preset itself, which the client is never told.
 		Holder<NoiseGeneratorSettings> settings = access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(settingsKey);
-		RandomState random = RandomState.create(access.lookupOrThrow(Registries.NOISE), seed, settings.value());
+		RandomState random = RandomState.createForTesting(access.lookupOrThrow(Registries.NOISE), seed, settings.value());
 		NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(source, settings);
 		// Not createForNormal directly: 26.3 places structures relative to a
 		// dimension origin, which createState derives from the generator itself.

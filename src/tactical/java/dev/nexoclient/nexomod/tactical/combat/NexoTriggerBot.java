@@ -158,7 +158,8 @@ public final class NexoTriggerBot {
 	}
 
 	/** Two red squares above and below the crosshair (the crit marks sit left and right). */
-	private static void drawRange(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	private static void drawRange(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		Minecraft client = Minecraft.getInstance();
 		NexoConfig config = NexoConfig.get();
 		LivingEntity target = looked(client);

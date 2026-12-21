@@ -69,7 +69,9 @@ final class NexoTitlePlayer extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		PlayerSkin current = skin.get();
 		if (current == null || getWidth() < 2 || getHeight() < 2) {
 			return;
@@ -176,8 +178,8 @@ final class NexoTitlePlayer extends AbstractWidget {
 			float towardYaw = (float) Math.atan((cursorX - headX) / depth);
 			float towardPitch = (float) Math.atan((cursorY - headY) / depth);
 			// The body faces the viewer's right for a positive yaw, the same sense.
-			targetYaw = Mth.clamp(Mth.wrapDegrees((towardYaw - yaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD, -MAX_LOOK_YAW, MAX_LOOK_YAW);
-			targetPitch = Mth.clamp(towardPitch - pitch, -MAX_LOOK_PITCH, MAX_LOOK_PITCH);
+			targetYaw = Math.clamp(Mth.wrapDegrees((towardYaw - yaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD, -MAX_LOOK_YAW, MAX_LOOK_YAW);
+			targetPitch = Math.clamp(towardPitch - pitch, -MAX_LOOK_PITCH, MAX_LOOK_PITCH);
 		} else {
 			// A slow glance round, never quite still.
 			targetYaw = Mth.sin(t * 0.45F) * 0.35F + Mth.sin(t * 0.17F) * 0.15F;
@@ -221,7 +223,7 @@ final class NexoTitlePlayer extends AbstractWidget {
 	protected void onDrag(MouseButtonEvent event, double dragX, double dragY) {
 		float perGuiPixel = DRAG_SENSITIVITY * (float) Minecraft.getInstance().getWindow().getGuiScale();
 		yaw += (float) dragX * perGuiPixel;
-		pitch = Mth.clamp(pitch + (float) dragY * perGuiPixel, -MAX_PITCH, MAX_PITCH);
+		pitch = Math.clamp(pitch + (float) dragY * perGuiPixel, -MAX_PITCH, MAX_PITCH);
 	}
 
 	@Override

@@ -147,7 +147,9 @@ public class NexoModuleRow extends AbstractButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		long now = System.currentTimeMillis();
 		float reveal = reveal(now) * fade;
 		if (reveal <= 0F) {
@@ -171,7 +173,7 @@ public class NexoModuleRow extends AbstractButton {
 		if (NexoRowRenderer.isFlat(this)) {
 			// A list row on the quick-settings screen: no card, the switch alone
 			// carries the on/off state.
-			NexoRowRenderer.flatBox(graphics, x0, y0, x1, y1, active, isHoveredOrFocused());
+			NexoRowRenderer.flatBox(graphics, x0, y0, x1, y1, active, (isHovered() || isFocused()));
 			drawToggle(graphics, slide, accent, reveal, onToggle != null && overToggle(mouseX, mouseY));
 			drawLabels(graphics, x0, y0, on, reveal);
 			return;
@@ -259,7 +261,7 @@ public class NexoModuleRow extends AbstractButton {
 		float delta = lastFrameMillis == 0L ? 0F : Math.min(100L, now - lastFrameMillis) / 1000F;
 		lastFrameMillis = now;
 		knob = approach(knob, on ? 1F : 0F, delta * 9F);
-		hoverGlow = approach(hoverGlow, isHoveredOrFocused() ? 1F : 0F, delta * 10F);
+		hoverGlow = approach(hoverGlow, (isHovered() || isFocused()) ? 1F : 0F, delta * 10F);
 	}
 
 	private static float approach(float current, float target, float step) {

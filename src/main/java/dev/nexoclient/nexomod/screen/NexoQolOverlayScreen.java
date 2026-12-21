@@ -256,7 +256,7 @@ public class NexoQolOverlayScreen extends Screen {
 		int limit = x1 - TAB_HEIGHT - TAB_GAP;
 		for (NexoIconButton tab : tabs) {
 			tab.setPosition(x, y);
-			tab.visible = x + TAB_HEIGHT <= limit;
+			tab.setVisible(x + TAB_HEIGHT <= limit);
 			x += TAB_HEIGHT + TAB_GAP;
 		}
 		closeButton.setPosition(x1 - TAB_HEIGHT, y);
@@ -398,7 +398,9 @@ public class NexoQolOverlayScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		int x0 = layout.getX() - PANEL_PAD_X;
 		int y0 = layout.getY() - PANEL_PAD_Y - HEADER_HEIGHT;
 		int x1 = layout.getX() + layout.getWidth() + PANEL_PAD_X;
@@ -432,7 +434,7 @@ public class NexoQolOverlayScreen extends Screen {
 		drawHeader(graphics, x0, y0, x1);
 		drawFooter(graphics, x0, x1, y1);
 		drawGhosts(graphics, partialTick, now);
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		super.extractRenderState(graphics);
 		graphics.disableScissor();
 	}
 
@@ -442,7 +444,7 @@ public class NexoQolOverlayScreen extends Screen {
 			float remaining = 1F - (now - ghost.startMillis()) / (float) FADE_OUT_MILLIS;
 			ghost.row().setFade(remaining * remaining);
 			// Mouse far off-screen: a fading row never reads as hovered.
-			ghost.row().extractRenderState(graphics, -10000, -10000, partialTick);
+			graphics.extractWithoutMouse(() -> ghost.row().extractRenderState(graphics));
 		}
 	}
 

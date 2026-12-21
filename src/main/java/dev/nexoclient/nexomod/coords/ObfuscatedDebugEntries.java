@@ -14,6 +14,8 @@ import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.client.gui.components.debug.DebugGroups;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -45,17 +47,23 @@ import net.minecraft.world.level.material.Fluids;
  * difficulty) only use the player's position as a lookup key and never print
  * X/Z, so they don't need replacing.
  */
-final class ObfuscatedDebugEntries {
+public final class ObfuscatedDebugEntries {
 	private ObfuscatedDebugEntries() {
 	}
 
-	static void install() {
-		DebugScreenEntries.register(DebugScreenEntries.PLAYER_POSITION, new ObscuredPosition());
-		DebugScreenEntries.register(DebugScreenEntries.PLAYER_SECTION_POSITION, new ObscuredSectionPosition());
-		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_STATE, new ObscuredTargetedBlock());
-		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_STATE, new ObscuredTargetedFluid());
-		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_BLOCK_TAGS, new ObscuredTargetedBlockTags());
-		DebugScreenEntries.register(DebugScreenEntries.LOOKING_AT_FLUID_TAGS, new ObscuredTargetedFluidTags());
+	/**
+	 * Called from {@code DebugScreenEntriesMixin} for each entry vanilla registers at
+	 * bootstrap (26.4 made the entry list a frozen registry, so entries are swapped
+	 * on the way in rather than re-registered afterwards).
+	 */
+	public static DebugScreenEntry replace(ResourceKey<DebugScreenEntry> key, DebugScreenEntry vanilla) {
+		if (key == DebugScreenEntries.PLAYER_POSITION) return new ObscuredPosition();
+		if (key == DebugScreenEntries.PLAYER_SECTION_POSITION) return new ObscuredSectionPosition();
+		if (key == DebugScreenEntries.LOOKING_AT_BLOCK_STATE) return new ObscuredTargetedBlock();
+		if (key == DebugScreenEntries.LOOKING_AT_FLUID_STATE) return new ObscuredTargetedFluid();
+		if (key == DebugScreenEntries.LOOKING_AT_BLOCK_TAGS) return new ObscuredTargetedBlockTags();
+		if (key == DebugScreenEntries.LOOKING_AT_FLUID_TAGS) return new ObscuredTargetedFluidTags();
+		return vanilla;
 	}
 
 	/** Port of {@link DebugEntryPosition} with the offset applied to X/Z everywhere. */
@@ -85,7 +93,7 @@ final class ObfuscatedDebugEntries {
 			};
 			LongSet chunks = serverOrClientLevel instanceof ServerLevel serverLevel ? serverLevel.getForceLoadedChunks() : LongSets.EMPTY_SET;
 			displayer.addToGroup(
-					DebugEntryPosition.GROUP,
+					DebugGroups.POSITION,
 					List.of(
 							String.format(Locale.ROOT, "XYZ: %.3f / %.5f / %.3f",
 									CoordObfuscator.obscureX(entity.getX()), entity.getY(), CoordObfuscator.obscureZ(entity.getZ())),
@@ -124,7 +132,7 @@ final class ObfuscatedDebugEntries {
 			}
 			BlockPos feetPos = CoordObfuscator.obscure(entity.blockPosition());
 			displayer.addToGroup(
-					DebugEntryPosition.GROUP,
+					DebugGroups.POSITION,
 					String.format(Locale.ROOT, "Section-relative: %02d %02d %02d", feetPos.getX() & 15, feetPos.getY() & 15, feetPos.getZ() & 15));
 		}
 
@@ -136,9 +144,9 @@ final class ObfuscatedDebugEntries {
 
 	private static final class ObscuredTargetedBlock extends DebugEntryLookingAt.BlockStateInfo {
 		@Override
-		public void extractInfo(List<String> result, Level level, BlockPos pos) {
+		public void extractInfo(DebugScreenDisplayer displayer, List<String> result, Level level, BlockPos pos) {
 			int headerIndex = result.size();
-			super.extractInfo(result, level, pos);
+			super.extractInfo(displayer, result, level, pos);
 			obscureTargetHeader(result, headerIndex, pos);
 		}
 
@@ -150,9 +158,9 @@ final class ObfuscatedDebugEntries {
 
 	private static final class ObscuredTargetedFluid extends DebugEntryLookingAt.FluidStateInfo {
 		@Override
-		public void extractInfo(List<String> result, Level level, BlockPos pos) {
+		public void extractInfo(DebugScreenDisplayer displayer, List<String> result, Level level, BlockPos pos) {
 			int headerIndex = result.size();
-			super.extractInfo(result, level, pos);
+			super.extractInfo(displayer, result, level, pos);
 			obscureTargetHeader(result, headerIndex, pos);
 		}
 

@@ -65,7 +65,8 @@ public final class NexoSoundRadarHud implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		// Ghost mode and the screenshot toggle both land here, because
 		// NexoHudVisibility.hidden() folds them together.
 		if (NexoHudVisibility.hidden()) {

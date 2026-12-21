@@ -45,7 +45,7 @@ import dev.nexoclient.nexomod.screen.NexoQolOverlayScreen;
 @Mixin(Screen.class)
 public abstract class NeonMenuBackgroundMixin {
 	@Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
-	private void nexomod$neonBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+	private void nexomod$neonBackground(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		Screen self = (Screen) (Object) this;
 		if (!NexoHudVisibility.skinActiveFor(self) || nexomod$keepsVanillaBackground(self)
 				|| Minecraft.getInstance().level != null) {
@@ -60,7 +60,7 @@ public abstract class NeonMenuBackgroundMixin {
 	 * translucently, as on the pause menu (e.g. the server list from Switch Server).
 	 */
 	@Inject(method = "extractBackground", at = @At("TAIL"))
-	private void nexomod$seeThroughBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+	private void nexomod$seeThroughBackground(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		Screen self = (Screen) (Object) this;
 		if (NexoHudVisibility.skinActiveFor(self) && Minecraft.getInstance().level != null
 				&& !self.isInGameUi() && !nexomod$keepsVanillaBackground(self)) {
@@ -69,7 +69,7 @@ public abstract class NeonMenuBackgroundMixin {
 	}
 
 	@Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
-	private void nexomod$neonPanorama(GuiGraphicsExtractor graphics, float partialTick, CallbackInfo ci) {
+	private void nexomod$neonPanorama(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		Screen self = (Screen) (Object) this;
 		if (!NexoHudVisibility.skinActiveFor(self) || nexomod$keepsVanillaBackground(self)) {
 			return;

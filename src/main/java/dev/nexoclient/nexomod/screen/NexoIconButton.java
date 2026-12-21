@@ -40,14 +40,16 @@ public class NexoIconButton extends AbstractButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		int x0 = getX();
 		int y0 = getY();
 		int x1 = x0 + getWidth();
 		int y1 = y0 + getHeight();
 		if (icon == null) {
 			// Close: red outline, brighter and glowing on hover.
-			boolean hot = isHoveredOrFocused();
+			boolean hot = (isHovered() || isFocused());
 			if (hot) {
 				NexoShapes.glow(graphics, x0, y0, x1, y1, NexoStyle.DANGER, 4, 0.18F);
 			}
@@ -57,7 +59,7 @@ public class NexoIconButton extends AbstractButton {
 					(x0 + x1) / 2, y0 + (getHeight() - 8) / 2, NexoStyle.DANGER);
 			return;
 		}
-		NexoButtonRenderer.draw(graphics, x0, y0, x1, y1, active, isHoveredOrFocused());
+		NexoButtonRenderer.draw(graphics, x0, y0, x1, y1, active, (isHovered() || isFocused()));
 		graphics.item(icon, x0 + (getWidth() - 16) / 2, y0 + (getHeight() - 16) / 2);
 	}
 

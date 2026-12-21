@@ -91,7 +91,9 @@ public class NexoWardrobeDetailsScreen extends NexoModalScreen {
 		}
 
 		@Override
-		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 			NexoShapes.outlined(graphics, getX(), getY(), getRight(), getBottom(), 0xFF0A0A0D, NexoStyle.LINE, 4);
 			if (registered) {
 				NexoWardrobeScreen.drawModel(graphics, PENDING, slim, null, 5F, -25F, getX() + 40, getY() + 4, getRight() - 40, getBottom() - 4);

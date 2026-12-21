@@ -20,6 +20,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
@@ -27,7 +28,7 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -247,7 +248,7 @@ public class NexoWardrobeScreen extends Screen {
 		py0 = Math.max(8, (height - 500) / 2);
 		py1 = height - py0;
 		// The shop's grid also carries the earning strip and the filters, so it gets more of the width.
-		previewWidth = Mth.clamp((px1 - px0) * (tab == Tab.SHOP ? 30 : 36) / 100, 150, 214);
+		previewWidth = Math.clamp((px1 - px0) * (tab == Tab.SHOP ? 30 : 36) / 100, 150, 214);
 		// The Emotes tab is for arranging the wheel: when the window can't hold all three, the preview goes.
 		// Too narrow for the filter chips: Owned could not be left again, so it isn't kept.
 		if (ownedFilter() && px1 - px0 - RAIL - 16 < 180) {
@@ -394,12 +395,27 @@ public class NexoWardrobeScreen extends Screen {
 		menuX0 = menuX1 - 130;
 		menuY0 = py0 + 26;
 		menuY1 = menuY0 + 4 + 4 * 20 + 4;
-		addRenderableOnly((graphics, mouseX, mouseY, partialTick) -> {
-			if (menuOpen) {
-				graphics.nextStratum();
-				NexoShapes.outlined(graphics, menuX0, menuY0, menuX1, menuY1, NexoStyle.RAISED, NexoStyle.CONTROL, 5);
+		// 26.4 dropped addRenderableOnly: an inert widget keeps the panel's place in the draw order.
+		AbstractWidget panel = new AbstractWidget(0, 0, 0, 0, Component.empty()) {
+			@Override
+			protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+				if (menuOpen) {
+					graphics.nextStratum();
+					NexoShapes.outlined(graphics, menuX0, menuY0, menuX1, menuY1, NexoStyle.RAISED, NexoStyle.CONTROL, 5);
+				}
 			}
-		});
+
+			@Override
+			protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput output) {
+			}
+
+			@Override
+			public boolean isMouseOver(double x, double y) {
+				return false;
+			}
+		};
+		panel.active = false;
+		addRenderableWidget(panel);
 		addMenuItem(0, "nexomod.wardrobe.add.file", this::pickFile);
 		addMenuItem(1, "nexomod.wardrobe.add.url", this::askUrl);
 		addMenuItem(2, "nexomod.wardrobe.add.username", this::askUsername);
@@ -431,7 +447,7 @@ public class NexoWardrobeScreen extends Screen {
 		if (showStrip) {
 			gridY0 = stripY + STRIP + 6;
 			retry = addRenderableWidget(new Chip(gridX1 - 48, stripY + 7, 48, 18, Component.translatable("nexomod.emote.retry"), () -> false, this::refreshShop));
-			retry.visible = false;
+			retry.setVisible(false);
 		}
 		if (width >= 180) {
 			String[] keys = {"nexomod.emote.filter.all", "nexomod.emote.rarity.common", "nexomod.emote.rarity.rare", "nexomod.emote.rarity.epic", "nexomod.emote.owned"};
@@ -531,7 +547,7 @@ public class NexoWardrobeScreen extends Screen {
 
 	private void setMenu(boolean open) {
 		menuOpen = open;
-		menuChips.forEach(chip -> chip.visible = open);
+		menuChips.forEach(chip -> chip.setVisible(open));
 	}
 
 	private void addMenuItem(int index, String key, Runnable action) {
@@ -540,12 +556,12 @@ public class NexoWardrobeScreen extends Screen {
 			action.run();
 		});
 		chip.menuItem = true;
-		chip.visible = menuOpen;
+		chip.setVisible(menuOpen);
 		menuChips.add(addRenderableWidget(chip));
 	}
 
 	static void drawIcon(GuiGraphicsExtractor graphics, Identifier texture, int tint, int x, int y) {
-		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0F, 0F, 16, 16, 16, 16, tint);
+		graphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0F, 0F, 16, 16, 16, 16, tint);
 	}
 
 	public static void drawChestplate(GuiGraphicsExtractor graphics, int x, int y) {
@@ -1551,7 +1567,7 @@ public class NexoWardrobeScreen extends Screen {
 			y += CARD_HEIGHT;
 		}
 		maxScroll = Math.max(0, y - (gridY1 - gridY0));
-		scroll = Mth.clamp(scroll, 0, maxScroll);
+		scroll = Math.clamp(scroll, 0, maxScroll);
 		return placed;
 	}
 
@@ -1659,14 +1675,16 @@ public class NexoWardrobeScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		int previewX0 = px1 - previewWidth;
 		NexoShapes.outlined(graphics, px0, py0, px1, py1, NexoStyle.PANEL, NexoStyle.LINE, 8);
 		graphics.fill(px0 + RAIL, py0 + 1, px0 + RAIL + 1, py1 - 1, NexoStyle.LINE);
 		if (consent()) {
 			graphics.text(font, title.copy().withStyle(style -> style.withBold(true)), px0 + 28, py0 + 11, NexoStyle.TEXT_PRIMARY);
 			drawConsent(graphics);
-			super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+			super.extractRenderState(graphics);
 			return;
 		}
 		if (previewWidth > 0) {
@@ -1689,7 +1707,7 @@ public class NexoWardrobeScreen extends Screen {
 		if (previewWidth > 0) {
 			drawPreview(graphics);
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		super.extractRenderState(graphics);
 		if (dragging && dragEmote != null) {
 			graphics.nextStratum();
 			int h = WHEEL_SLOT / 2;
@@ -1743,7 +1761,7 @@ public class NexoWardrobeScreen extends Screen {
 	 * 0.765r apart, so the whole wheel is about 3.6 slots tall before they touch.
 	 */
 	private int wheelSlot() {
-		return Mth.clamp((wheelBottom() - gridY0 - 14) * 10 / 36, 20, WHEEL_SLOT);
+		return Math.clamp((wheelBottom() - gridY0 - 14) * 10 / 36, 20, WHEEL_SLOT);
 	}
 
 	/** Slot 0 straight up, clockwise, the same layout as the in-game wheel. */
@@ -1789,7 +1807,7 @@ public class NexoWardrobeScreen extends Screen {
 		}
 		Component centre = hovered >= 0 && slots[hovered] != null && !dragging ? slots[hovered].name() : Component.translatable("nexomod.emote.wheel");
 		int cy = wheelCy();
-		graphics.centeredText(font, font.substrByWidth(centre, wheelRadius() * 2 - wheelSlot() - 4).getString(), wheelCx(), cy - 4, NexoStyle.TEXT_PRIMARY);
+		graphics.centeredText(font, font.substrByWidth(centre, wheelRadius() * 2 - wheelSlot() - 4).getString(Integer.MAX_VALUE), wheelCx(), cy - 4, NexoStyle.TEXT_PRIMARY);
 		int y = wheelBottom() + 4;
 		for (FormattedCharSequence line : wheelHint()) {
 			graphics.centeredText(font, line, wheelCx(), y, NexoStyle.MUTED);
@@ -1867,9 +1885,9 @@ public class NexoWardrobeScreen extends Screen {
 		}
 		boolean primary = canStartBuying(item);
 		Component label = buyLabel(item);
-		buyPrimary.visible = primary;
+		buyPrimary.setVisible(primary);
 		buyPrimary.setMessage(label);
-		buyFlat.visible = !primary;
+		buyFlat.setVisible(!primary);
 		buyFlat.setMessage(label);
 	}
 
@@ -1879,7 +1897,7 @@ public class NexoWardrobeScreen extends Screen {
 		if (!showStrip) {
 			return;
 		}
-		retry.visible = shopError != null;
+		retry.setVisible(shopError != null);
 		graphics.fill(stripX0 - 8, stripY + STRIP, gridX1 + 8, stripY + STRIP + 1, NexoStyle.LINE);
 		NexoEmoteAccount.Earn earn = NexoEmoteAccount.earn();
 		if (shopError != null || !(NexoEmoteAccount.online() || NexoEmoteAccount.canSignIn())) {
@@ -1908,7 +1926,7 @@ public class NexoWardrobeScreen extends Screen {
 		x += width + 8;
 		drawEarn(graphics, x, width, "nexomod.emote.earn.streak", earn.streak() + "/" + earn.streakDays(),
 				Component.translatable("nexomod.emote.earn.streak.sub", earn.streakCoins(), earn.streakDays()));
-		int days = Mth.clamp(earn.streakDays(), 1, 31);
+		int days = Math.clamp(earn.streakDays(), 1, 31);
 		int day = (width + 2) / days;
 		for (int i = 0; i < days; i++) {
 			graphics.fill(x + i * day, stripY + 13, x + i * day + day - 2, stripY + 15, i < earn.streak() ? NexoStyle.ACCENT : NexoStyle.CONTROL);
@@ -2178,7 +2196,7 @@ public class NexoWardrobeScreen extends Screen {
 			eachCard(place(items()), (item, x0, y0, x1, y1) -> {
 				if (!hit[0] && x >= x0 && x < x1 && y >= y0 && y < y1) {
 					hit[0] = true;
-					minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F));
+					minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F, 1.0F));
 					item.click().run();
 				}
 			});
@@ -2188,7 +2206,7 @@ public class NexoWardrobeScreen extends Screen {
 	}
 
 	private void moveSlider(double x) {
-		rotY = (float) (Mth.clamp((x - sliderX0) / (sliderX1 - sliderX0), 0D, 1D) * 360D - 180D);
+		rotY = (float) (Math.clamp((x - sliderX0) / (sliderX1 - sliderX0), 0D, 1D) * 360D - 180D);
 	}
 
 	@Override
@@ -2204,7 +2222,7 @@ public class NexoWardrobeScreen extends Screen {
 			return true;
 		}
 		if (draggingModel) {
-			rotX = Mth.clamp(rotX - (float) dragY * 2.5F, -50F, 50F);
+			rotX = Math.clamp(rotX - (float) dragY * 2.5F, -50F, 50F);
 			rotY += (float) dragX * 2.5F;
 			return true;
 		}
@@ -2219,7 +2237,7 @@ public class NexoWardrobeScreen extends Screen {
 			if (dragging) {
 				drop(slotAt(event.x(), event.y()));
 			} else if (pressedItem != null) {
-				minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F));
+				minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F, 1.0F));
 				pressedItem.click().run();
 			}
 			dragEmote = null;
@@ -2234,7 +2252,7 @@ public class NexoWardrobeScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (mouseX >= gridX0 && mouseX < gridX1 + 6 && mouseY >= gridY0 && mouseY < gridY1) {
-			scroll = Mth.clamp(scroll - (int) (scrollY * 24), 0, maxScroll);
+			scroll = Math.clamp(scroll - (int) (scrollY * 24), 0, maxScroll);
 			return true;
 		}
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -2278,10 +2296,12 @@ public class NexoWardrobeScreen extends Screen {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 			var font = Minecraft.getInstance().font;
 			boolean lit = on.getAsBoolean();
-			boolean hot = isHoveredOrFocused();
+			boolean hot = (isHovered() || isFocused());
 			int x0 = getX();
 			int y0 = getY();
 			int x1 = getRight();
@@ -2328,12 +2348,14 @@ public class NexoWardrobeScreen extends Screen {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 			int x0 = getX();
 			int y0 = getY();
 			int x1 = getRight();
 			int y1 = getBottom();
-			NexoShapes.glow(graphics, x0, y0, x1, y1, NexoStyle.ACCENT, 3, isHoveredOrFocused() ? 0.32F : 0.2F);
+			NexoShapes.glow(graphics, x0, y0, x1, y1, NexoStyle.ACCENT, 3, (isHovered() || isFocused()) ? 0.32F : 0.2F);
 			NexoShapes.fillLogoRamp(graphics, x0 + 1, x1 - 1, x1 - 1, y0, y0 + 1, 0xFF);
 			NexoShapes.fillLogoRamp(graphics, x0, x1, x1, y0 + 1, y1 - 1, 0xFF);
 			NexoShapes.fillLogoRamp(graphics, x0 + 1, x1 - 1, x1 - 1, y1 - 1, y1, 0xFF);

@@ -145,7 +145,8 @@ public final class NexoCombatAssist {
 	}
 
 	/** Two green squares flanking the crosshair while a charged swing would crit. */
-	private static void drawCrit(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	private static void drawCrit(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null || !NexoConfig.get().critIndicatorEnabled() || NexoHudVisibility.hidden()
 				|| Minecraft.getInstance().gui.hud.isHidden()

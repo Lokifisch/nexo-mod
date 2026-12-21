@@ -938,6 +938,7 @@
   "nexomod.store.blocked": "Cannot turn on: conflicts with or misses %s",
   "nexomod.store.uninstall": "Uninstall",
   "nexomod.store.uninstall.ask": "Uninstall %s?",
+  "nexomod.store.partly": "%s is partly off; restart for the rest.",
   "nexomod.store.unpatched": "%s unpatched; some parts stay until restart",
   "nexomod.store.removedLater": "%s is off and gets deleted when you close the game",
   "nexomod.store.page.mods": "Mods",
@@ -958,5 +959,10 @@
   "nexomod.store.adding": "Adding…",
   "nexomod.store.add.ask": "Add these mods?",
   "nexomod.store.add.body": "These files are not checked by anyone. A mod can do anything the game can, so only add ones you trust. They are copied to your mods folder and run now and on every start.",
-  "nexomod.store.settings": "Settings"
+  "nexomod.store.settings": "Settings",
+  "nexomod.store.favorite": "Favorite",
+  "nexomod.store.unfavorite": "Unfavorite",
+  "nexomod.store.side.client": "Client",
+  "nexomod.store.side.server": "Server",
+  "nexomod.store.side.both": "Client & Server"
 }

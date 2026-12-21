@@ -6,7 +6,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -119,8 +119,10 @@ public class NexoCapeReviewScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		final int mouseX = g.mouseX(), mouseY = g.mouseY();
+		final float partialTick = g.partialTicks();
+		super.extractRenderState(g);
 		g.centeredText(font, title, width / 2, 12, NexoStyle.TEXT_PRIMARY);
 		if (message != null) {
 			g.centeredText(font, Component.literal(message), width / 2, height / 2, NexoStyle.TEXT_SECONDARY);
@@ -139,8 +141,8 @@ public class NexoCapeReviewScreen extends Screen {
 			Identifier texture = NexoCapes.texture(cape.id(), !cape.approved());
 			if (texture != null) {
 				// The outside of the cape (10x16 at 1,1) and of the elytra (10x20 at 36,2), on a 64x32 layout.
-				g.blit(RenderPipelines.GUI_TEXTURED, texture, x + 8, y + 28, 1F, 1F, 50, 80, 10, 16, 64, 32);
-				g.blit(RenderPipelines.GUI_TEXTURED, texture, x + 66, y + 28, 36F, 2F, 40, 80, 10, 20, 64, 32);
+				g.blit(GuiPipeline.TEXTURED, texture, x + 8, y + 28, 1F, 1F, 50, 80, 10, 16, 64, 32);
+				g.blit(GuiPipeline.TEXTURED, texture, x + 66, y + 28, 36F, 2F, 40, 80, 10, 20, 64, 32);
 			}
 		}
 	}

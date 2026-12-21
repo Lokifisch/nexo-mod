@@ -13,13 +13,17 @@ import dev.nexoclient.nexomod.screen.NexoStyle;
 final class Switch extends AbstractButton {
 	static final int WIDTH = 30;
 	static final int HEIGHT = 16;
+	/** Where each knob is, 0 to 1, and when it was drawn. By name: rows are rebuilt on every change. */
+	private static final java.util.Map<String, float[]> KNOBS = new java.util.HashMap<>();
 
 	private final boolean on;
+	private final String key;
 	private final Runnable flip;
 
 	Switch(int x, int y, Component name, boolean on, Runnable flip) {
 		super(x, y, WIDTH, HEIGHT, Component.empty().append(name).append(": ").append(Component.translatable(on ? "options.on" : "options.off")));
 		this.on = on;
+		this.key = name.getString();
 		this.flip = flip;
 	}
 
@@ -29,14 +33,21 @@ final class Switch extends AbstractButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContents(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		int x = getX(), y = getY();
 		// Lightness differs as well as hue, so on and off read without colour.
 		int track = on ? NexoStyle.mix(NexoStyle.INK, NexoStyle.ACCENT, 0.45F) : NexoStyle.FIELD;
-		int edge = isHoveredOrFocused() ? NexoStyle.TEXT_PRIMARY : on ? NexoStyle.ACCENT : NexoStyle.CONTROL;
+		int edge = (isHovered() || isFocused()) ? NexoStyle.TEXT_PRIMARY : on ? NexoStyle.ACCENT : NexoStyle.CONTROL;
 		NexoShapes.outlined(graphics, x, y, x + WIDTH, y + HEIGHT, track, edge, HEIGHT / 2);
 		int size = HEIGHT - 6;
-		int knob = on ? x + WIDTH - 3 - size : x + 3;
+		long now = System.currentTimeMillis();
+		float[] at = KNOBS.computeIfAbsent(key, k -> new float[] {on ? 1 : 0, now % 100_000});
+		float step = Math.min(1F, Math.max(0F, (now % 100_000 - at[1]) / 120F));
+		at[0] = on ? Math.min(1F, at[0] + step) : Math.max(0F, at[0] - step);
+		at[1] = now % 100_000;
+		int knob = x + 3 + Math.round((WIDTH - 6 - size) * at[0]);
 		NexoShapes.fillRounded(graphics, knob, y + 3, knob + size, y + 3 + size, on ? 0xFFFFFFFF : NexoStyle.MUTED, size / 2);
 		if (!active) graphics.fill(x, y, x + WIDTH, y + HEIGHT, NexoStyle.fade(NexoStyle.INK, 0.6F));
 	}

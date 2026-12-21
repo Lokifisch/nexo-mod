@@ -69,7 +69,21 @@ final class KeychainKey {
 		return KEY.join();
 	}
 
+	/**
+	 * True inside a launcher sandbox (Nexo Client's, or Modrinth's). There the real home and shared data
+	 * directory are hidden, so "no accounts.kc.dat" below would be a false "nothing exists yet" and a fresh key
+	 * would be minted into a sandbox-private keyring that no other program shares.
+	 */
+	private static boolean sandboxed() {
+		// Both launchers set "1"; matching the value keeps a stray empty or "0" variable from switching this on.
+		return "1".equals(System.getenv("NEXO_SANDBOXED")) || "1".equals(System.getenv("INSIDE_MODRINTH_SANDBOX"));
+	}
+
 	private static SecretKey resolve() {
+		if (sandboxed()) {
+			LOGGER.info("Running in a sandbox; leaving the OS keychain alone");
+			return null;
+		}
 		try {
 			String stored = lookup();
 			if (stored != null) {

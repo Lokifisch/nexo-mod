@@ -171,25 +171,31 @@ public abstract class NexoModalScreen extends Screen {
 	private static final int ROW_FLOOR = 60;
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		if (shell != null) {
 			// Like the menu it came from: the blurred game, not the menu redrawn behind.
-			super.extractBackground(graphics, mouseX, mouseY, partialTick);
+			super.extractBackground(graphics);
 			return;
 		}
 		if (parent != null) {
 			// -1,-1 so the parent's own widgets don't render a stale hover highlight.
-			parent.extractBackground(graphics, -1, -1, partialTick);
-			parent.extractRenderState(graphics, -1, -1, partialTick);
+			graphics.extractWithoutMouse(() -> {
+				parent.extractBackground(graphics);
+				parent.extractRenderState(graphics);
+			});
 		}
 		graphics.fill(0, 0, width, height, 0xB2000000);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		final float partialTick = graphics.partialTicks();
 		if (shell != null) {
 			shell.draw(graphics, mouseX, mouseY);
-			super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+			super.extractRenderState(graphics);
 			return;
 		}
 		Layout framed = root != null ? root : layout;
@@ -198,7 +204,7 @@ public abstract class NexoModalScreen extends Screen {
 		int x1 = framed.getX() + framed.getWidth() + 20;
 		int y1 = framed.getY() + framed.getHeight() + PANEL_PAD_Y;
 		NexoPanelRenderer.draw(graphics, x0, y0, x1, y1);
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		super.extractRenderState(graphics);
 	}
 
 	@Override

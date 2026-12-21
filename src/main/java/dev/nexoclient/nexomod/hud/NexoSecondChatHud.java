@@ -71,7 +71,8 @@ public final class NexoSecondChatHud implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		if (!NexoChatTweaks.secondEnabled || entries.isEmpty() || NexoHudVisibility.hidden()) {
 			return;
 		}

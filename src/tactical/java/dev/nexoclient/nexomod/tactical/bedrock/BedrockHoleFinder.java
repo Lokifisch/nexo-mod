@@ -295,7 +295,7 @@ public final class BedrockHoleFinder {
 					: Component.translatable("nexomod.bedrockHoles.toastNoCoords", size, blocks));
 		}
 		if (config.bedrockHoleSoundEnabled() && !chimed) {
-			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F));
+			client.getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(SoundEvents.AMETHYST_BLOCK_CHIME), 1.0F, 1.0F));
 		}
 		return true;
 	}

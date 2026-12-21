@@ -21,7 +21,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import dev.nexoclient.nexomod.util.NexoTextures;
 import net.minecraft.resources.Identifier;
 
 import dev.nexoclient.nexomod.NexoMod;
@@ -129,7 +129,7 @@ final class Icons {
 			for (int x = 0; x < SIZE; x++) pixels.setPixel(x, y, image.getRGB(x, y));
 		}
 		Identifier id = Identifier.fromNamespaceAndPath(NexoMod.MOD_ID, "storeicon/" + next++);
-		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, pixels));
+		NexoTextures.register(id, pixels);
 		ready.put(key, id);
 	}
 }

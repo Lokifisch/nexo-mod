@@ -27,7 +27,8 @@ public final class NexoHitOverlay implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		if (!NexoConfig.get().hitOverlayEnabled() || NexoHudVisibility.hidden()) {
 			return;
 		}

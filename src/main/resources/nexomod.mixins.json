@@ -28,6 +28,8 @@
 		"NexoPlainButtonMixin",
 		"NexoFontToggleMixin",
 		"DebugOverlayCoordWarningMixin",
+		"DebugScreenEntriesMixin",
+		"AbstractCycleButtonAccessor",
 		"BlockSeedObscureMixin",
 		"BedrockFloorDisguiseMixin",
 		"BedrockFloorDisguiseSodiumMixin",

@@ -178,8 +178,8 @@ public final class NexoAimAssist {
 			yawStep = bestYaw * 1.15F;
 			pitchStep = bestPitch * 1.15F;
 		}
-		yawStep = Mth.clamp(yawStep, -maxStep, maxStep);
-		pitchStep = Mth.clamp(pitchStep, -maxStep, maxStep);
+		yawStep = Math.clamp(yawStep, -maxStep, maxStep);
+		pitchStep = Math.clamp(pitchStep, -maxStep, maxStep);
 
 		// Snap to the vanilla mouse grid: the server only ever sees rotation a real
 		// mouse could have produced, which is the whole point of NexoMouseModel.
@@ -191,7 +191,7 @@ public final class NexoAimAssist {
 			return; // under one mouse count: a hand stops here too
 		}
 		player.setYRot(player.getYRot() + dYaw);
-		player.setXRot(Mth.clamp(player.getXRot() + dPitch, -90.0F, 90.0F));
+		player.setXRot(Math.clamp(player.getXRot() + dPitch, -90.0F, 90.0F));
 		aimedThisTick = true;
 	}
 
@@ -226,8 +226,8 @@ public final class NexoAimAssist {
 			case 1 -> t.getEyePosition();
 			case 2 -> c;
 			case 3 -> new Vec3(c.x, box.minY + 0.1, c.z);
-			default -> new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY),
-					Mth.clamp(eye.z, box.minZ, box.maxZ));
+			default -> new Vec3(Math.clamp(eye.x, box.minX, box.maxX), Math.clamp(eye.y, box.minY, box.maxY),
+					Math.clamp(eye.z, box.minZ, box.maxZ));
 		};
 		// Eye inside the box (point-blank): nothing to aim at but the centre.
 		return p.distanceToSqr(eye) < 1.0E-4 ? c : p;

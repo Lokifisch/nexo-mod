@@ -140,7 +140,8 @@ public final class NexoArmorHud implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		if (NexoHudVisibility.hidden()) {
 			diagnose("not drawing: NexoHudVisibility.hidden() is true (screenshot toggle or ghost mode)");
 			return;

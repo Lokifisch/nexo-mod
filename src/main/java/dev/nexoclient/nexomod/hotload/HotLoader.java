@@ -84,6 +84,11 @@ public final class HotLoader {
 	}
 
 	private static final Map<String, Live> live = new HashMap<>();
+	/**
+	 * Classes an unload put back. Its mixin configs stay registered with Mixin, so transforming one
+	 * of these again would bring the removed mod's patches back.
+	 */
+	private static final Set<String> restored = new HashSet<>();
 	/** Interfaces running classes could not gain, from every load so far. */
 	private static final Set<ClassDesc> moved = java.util.concurrent.ConcurrentHashMap.newKeySet();
 	/** Files taken back this session: still registered with Fabric, but no longer working. */
@@ -172,6 +177,9 @@ public final class HotLoader {
 			List<?> configs = new ArrayList<>((Collection<?>) described.getMethod("getMixinConfigs", EnvType.class)
 					.invoke(unit.metadata(), EnvType.CLIENT));
 			Set<String> targets = targets(unit.jar(), configs);
+			if (!Collections.disjoint(targets, restored)) {
+				throw refuse("it changes a class that a switched-off mod also changed; restart first");
+			}
 			ready.add(new Unit(unit.jar(), unit.metadata(), configs, targets));
 		}
 		dirty = true;
@@ -206,6 +214,9 @@ public final class HotLoader {
 		boolean wasDirty = dirty;
 		inst.redefineClasses(record.originals.toArray(ClassDefinition[]::new));
 		live.remove(mod.getFileName().toString());
+		// Its file is about to be renamed or deleted; later loads must not look in it.
+		jars.removeAll(record.jars);
+		record.originals.forEach(o -> restored.add(o.getDefinitionClass().getName()));
 		HoistDispatch.remove(record.companions);
 		unloaded.add(mod.getFileName().toString());
 		// Anything failing from here leaves the mod half taken back.
@@ -221,8 +232,84 @@ public final class HotLoader {
 		field.set(client.options, keys.toArray(KeyMapping[]::new));
 		KeyMapping.resetMapping();
 		dirty = wasDirty;
+		// Renderers built while the mod ran still hold its layers; a reload builds them again.
+		client.reloadResourcePacks();
 		NexoMod.LOGGER.info("[nexomod] Hotload: took back {} ({} classes restored).", mod.getFileName(), record.originals.size());
 		return true;
+	}
+
+	/** What silencing a mod left behind: injections that replace game code cannot simply be skipped. */
+	public record Muted(int silenced, int left) {
+	}
+
+	/**
+	 * Switches off a mod that was loaded at startup, as far as that goes: its {@code @Inject}
+	 * handlers return at once and its Fabric listeners are removed. Other kinds of injection, its
+	 * threads and its registrations stay until a restart, and so does switching it back on. Call
+	 * while the jar still has its startup name. Game thread only.
+	 *
+	 * @return null if nothing of it could be silenced
+	 */
+	public static Muted mute(Path mod) throws Exception {
+		// A live-loaded mod is taken back by unload or not at all.
+		if (dirty || live.containsKey(mod.getFileName().toString())) return null;
+		Instrumentation inst = HotInstrumentation.get();
+		Minecraft client = Minecraft.getInstance();
+		Set<String> packages = new HashSet<>();
+		List<String> configs = new ArrayList<>();
+		try (JarFile jar = new JarFile(mod.toFile())) {
+			JsonObject own = json(jar, "fabric.mod.json");
+			if (own.has("mixins")) {
+				for (JsonElement config : own.getAsJsonArray("mixins")) {
+					String name = config.isJsonObject() ? config.getAsJsonObject().get("config").getAsString() : config.getAsString();
+					configs.add(name);
+					packages.add(json(jar, name).get("package").getAsString() + ".");
+				}
+			}
+		}
+		Set<String> targets = configs.isEmpty() ? Set.of() : targets(mod, configs);
+		ClassFile file = HoistInterfaces.classFile();
+		List<ClassDefinition> definitions = new ArrayList<>();
+		int silenced = 0, left = 0;
+		for (Class<?> type : inst.getAllLoadedClasses()) {
+			if (type.getClassLoader() != HotLoader.class.getClassLoader() || !targets.contains(type.getName())) continue;
+			ClassModel model = file.parse(capture(inst, type));
+			Set<MethodModel> mine = new HashSet<>();
+			for (MethodModel method : model.methods()) {
+				if (!mergedFrom(method, packages)) continue;
+				String name = method.methodName().stringValue();
+				if (name.startsWith("handler$") && method.methodType().stringValue().endsWith(")V")) mine.add(method);
+				else if (name.matches("(redirect|modify|wrapOperation|wrapMethod|wrapWithCondition)\\w*\\$.*")) left++;
+			}
+			if (mine.isEmpty()) continue;
+			silenced += mine.size();
+			definitions.add(new ClassDefinition(type, file.transformClass(model, (builder, element) -> {
+				if (element instanceof MethodModel m && mine.contains(m)) {
+					builder.withMethodBody(m.methodName(), m.methodType(), m.flags().flagsMask(), code -> code.return_());
+				} else {
+					builder.with(element);
+				}
+			})));
+		}
+		if (definitions.isEmpty()) return null;
+		inst.redefineClasses(definitions.toArray(ClassDefinition[]::new));
+		// A later live load would rebuild these from scratch and bring the handlers back.
+		definitions.forEach(d -> restored.add(d.getDefinitionClass().getName()));
+		unloaded.add(mod.getFileName().toString());
+		removeListeners(inst, Set.of(mod.toRealPath()));
+		client.reloadResourcePacks();
+		NexoMod.LOGGER.info("[nexomod] Hotload: silenced {} ({} handlers, {} left).", mod.getFileName(), silenced, left);
+		return new Muted(silenced, left);
+	}
+
+	private static boolean mergedFrom(MethodModel method, Set<String> packages) {
+		return method.findAttribute(java.lang.classfile.Attributes.runtimeVisibleAnnotations()).stream()
+				.flatMap(a -> a.annotations().stream())
+				.filter(a -> a.className().stringValue().endsWith("/MixinMerged;"))
+				.flatMap(a -> a.elements().stream())
+				.anyMatch(e -> e.name().equalsString("mixin")
+						&& e.value() instanceof java.lang.classfile.AnnotationValue.OfString text
+						&& packages.stream().anyMatch(text.stringValue()::startsWith));
 	}
 
 	/** Drops every listener whose class came from one of {@code jars} from Fabric's events. */
@@ -821,6 +908,8 @@ public final class HotLoader {
 
 	private static byte[] ownClass(String name) throws IOException {
 		for (Path path : jars) {
+			// Renamed or deleted since, by the player or the launcher.
+			if (!Files.exists(path)) continue;
 			try (JarFile jar = new JarFile(path.toFile())) {
 				var entry = jar.getEntry(name);
 				if (entry != null) return jar.getInputStream(entry).readAllBytes();

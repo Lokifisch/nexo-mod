@@ -6,7 +6,7 @@ import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -79,7 +79,9 @@ public class NexoWhoisScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		final int mouseX = g.mouseX(), mouseY = g.mouseY();
+		final float partialTick = g.partialTicks();
 		int x0 = panelX();
 		int x1 = x0 + panelW();
 		NexoPanelRenderer.draw(g, x0, 12, x1, height - 12);
@@ -114,9 +116,9 @@ public class NexoWhoisScreen extends Screen {
 		int skinsBottom = drawSkins(g, skinsX, y, x1 - PAD - skinsX);
 		g.disableScissor();
 		maxScroll = Math.max(0, Math.max(namesBottom, skinsBottom) + scroll - bottom + 6);
-		scroll = Mth.clamp(scroll, 0, maxScroll);
+		scroll = Math.clamp(scroll, 0, maxScroll);
 
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		super.extractRenderState(g);
 	}
 
 	private int drawNames(GuiGraphicsExtractor g, int x, int y) {
@@ -180,12 +182,12 @@ public class NexoWhoisScreen extends Screen {
 	}
 
 	private static void part(GuiGraphicsExtractor g, Identifier id, int x, int y, int s, int px, int py, int w, int h, int u, int v) {
-		g.blit(RenderPipelines.GUI_TEXTURED, id, x + px * s, y + py * s, (float) u, (float) v, w * s, h * s, w, h, 64, 64);
+		g.blit(GuiPipeline.TEXTURED, id, x + px * s, y + py * s, (float) u, (float) v, w * s, h * s, w, h, 64, 64);
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		scroll = Mth.clamp(scroll - (int) (scrollY * 18), 0, maxScroll);
+		scroll = Math.clamp(scroll - (int) (scrollY * 18), 0, maxScroll);
 		return true;
 	}
 

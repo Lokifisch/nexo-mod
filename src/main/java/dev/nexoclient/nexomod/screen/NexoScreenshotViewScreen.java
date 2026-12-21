@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 
 import dev.nexoclient.nexomod.util.NexoScreenshotCopy;
@@ -75,8 +75,10 @@ class NexoScreenshotViewScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		final int mouseX = g.mouseX(), mouseY = g.mouseY();
+		final float partialTick = g.partialTicks();
+		super.extractRenderState(g);
 		textures.nextFrame();
 		NexoScreenshotManagerScreen.Shot shot = shot();
 		g.centeredText(font, Component.literal(NexoScreenshotManagerScreen.label(shot.name()) + "   " + (index + 1) + " / " + shots.size()),
@@ -92,7 +94,7 @@ class NexoScreenshotViewScreen extends Screen {
 			double scale = Math.min((double) boxW / tex.width(), (double) boxH / tex.height());
 			int dw = Math.max(1, (int) (tex.width() * scale));
 			int dh = Math.max(1, (int) (tex.height() * scale));
-			g.blit(RenderPipelines.GUI_TEXTURED, tex.id(), 12 + (boxW - dw) / 2, HEADER + (boxH - dh) / 2,
+			g.blit(GuiPipeline.TEXTURED, tex.id(), 12 + (boxW - dw) / 2, HEADER + (boxH - dh) / 2,
 					0F, 0F, dw, dh, tex.width(), tex.height(), tex.width(), tex.height());
 		}
 

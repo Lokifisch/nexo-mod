@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import dev.nexoclient.nexomod.util.NexoTextures;
 import net.minecraft.resources.Identifier;
 
 import dev.nexoclient.nexomod.NexoMod;
@@ -145,7 +145,7 @@ final class NexoShotTextures {
 		}
 		Identifier id = Identifier.fromNamespaceAndPath("nexomod", "screenshots/t" + COUNTER.incrementAndGet());
 		Tex tex = new Tex(id, image.getWidth(), image.getHeight());
-		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+		NexoTextures.register(id, image);
 		Entry old = ready.put(file, new Entry(tex, frame));
 		if (old != null) {
 			Minecraft.getInstance().getTextureManager().release(old.tex.id());

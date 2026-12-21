@@ -104,7 +104,8 @@ public final class NexoFadingLogHud implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		if (NexoHudVisibility.hidden() || !enabled.getAsBoolean()) {
 			return;
 		}

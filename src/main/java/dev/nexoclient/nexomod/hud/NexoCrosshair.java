@@ -31,10 +31,11 @@ public final class NexoCrosshair implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		NexoConfig config = NexoConfig.get();
 		if (!config.crosshairEnabled()) {
-			original.extractRenderState(graphics, delta);
+			original.extractRenderState(graphics);
 			return;
 		}
 		Minecraft client = Minecraft.getInstance();

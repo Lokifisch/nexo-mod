@@ -104,7 +104,8 @@ public final class NexoCpsCounter implements HudElement {
 	private static boolean loggedFirstCall = false;
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		final DeltaTracker delta = graphics.deltaTracker();
 		if (!loggedFirstCall) {
 			loggedFirstCall = true;
 			dev.nexoclient.nexomod.NexoMod.LOGGER.info("[nexomod] CpsCounter.extractRenderState is being called.");

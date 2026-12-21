@@ -87,7 +87,7 @@ public final class NexoNoRenderConfig {
 	}
 
 	public void setDynamicFpsThreshold(int threshold) {
-		data.dynamicFpsThreshold = Mth.clamp(threshold, DYNAMIC_FPS_THRESHOLD_MIN, DYNAMIC_FPS_THRESHOLD_MAX);
+		data.dynamicFpsThreshold = Math.clamp(threshold, DYNAMIC_FPS_THRESHOLD_MIN, DYNAMIC_FPS_THRESHOLD_MAX);
 		save();
 	}
 

@@ -55,7 +55,7 @@ public final class NexoDurabilityWarning {
 				warned.remove(slot);
 			} else if (left <= WARN_PERCENT && warned.add(slot)) {
 				player.sendOverlayMessage(Component.translatable("nexomod.durability.warning", stack.getHoverName()));
-				client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.0F));
+				client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.0F, 1.0F));
 			}
 		}
 	}

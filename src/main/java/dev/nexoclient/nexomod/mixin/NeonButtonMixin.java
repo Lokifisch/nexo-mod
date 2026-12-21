@@ -33,12 +33,12 @@ public abstract class NeonButtonMixin {
 		AbstractButton self = (AbstractButton) (Object) this;
 		if (NexoRowRenderer.isFlat(self)) {
 			NexoRowRenderer.flatBox(graphics, self.getX(), self.getY(), self.getX() + self.getWidth(), self.getY() + self.getHeight(),
-					self.active, self.isHoveredOrFocused());
+					self.active, (self.isHovered() || self.isFocused()));
 			ci.cancel();
 			return;
 		}
 		NexoButtonRenderer.draw(graphics, self.getX(), self.getY(), self.getX() + self.getWidth(), self.getY() + self.getHeight(),
-				self.active, self.isHoveredOrFocused());
+				self.active, (self.isHovered() || self.isFocused()));
 
 		ci.cancel();
 	}
