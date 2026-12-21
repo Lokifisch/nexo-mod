@@ -729,6 +729,7 @@ def tacticalManifestTokens = [
 		tactical_seedcracker: ',\n\t\t"seedcrackerx": ["dev.nexoclient.nexomod.tactical.locate.SeedCrackerBridge"]',
 		minecraft_range : mcv('minecraft_range'),
 		loader_range    : ">=${mcv('loader_version')}",
+		java_range      : mcRemap ? ">=21" : ">=25",
 		pal_dependency  : mcv('pal_mode') == 'external' ? ',\n\t\t"player_animation_library": ">=' + mcv('pal_min') + '"' : '',
 		sibling_mod_id  : 'nexomod-legit'
 ]
@@ -742,6 +743,7 @@ def legitManifestTokens = [
 		tactical_seedcracker: '',
 		minecraft_range : mcv('minecraft_range'),
 		loader_range    : ">=${mcv('loader_version')}",
+		java_range      : mcRemap ? ">=21" : ">=25",
 		pal_dependency  : mcv('pal_mode') == 'external' ? ',\n\t\t"player_animation_library": ">=' + mcv('pal_min') + '"' : '',
 		sibling_mod_id  : 'nexomod'
 ]

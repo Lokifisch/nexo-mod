@@ -25,7 +25,7 @@
 	"depends": {
 		"fabricloader": "${loader_range}",
 		"minecraft": "${minecraft_range}"${pal_dependency},
-		"java": ">=25",
+		"java": "${java_range}",
 		"fabric-api": "*"
 	},
 	"breaks": {
