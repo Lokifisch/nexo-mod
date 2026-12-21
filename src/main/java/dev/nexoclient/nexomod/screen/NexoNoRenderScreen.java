@@ -43,6 +43,10 @@ public class NexoNoRenderScreen extends NexoModalScreen {
 		layout.addChild(new StringWidget(title.copy().withStyle(style -> style.withColor(NexoStyle.TEXT_PRIMARY).withBold(true)), font));
 
 		NexoNoRenderConfig config = NexoNoRenderConfig.get();
+		if (!config.enabled()) {
+			layout.addChild(new StringWidget(Component.translatable("nexomod.qol.noRender.off")
+					.withStyle(style -> style.withColor(NexoStyle.TEXT_SECONDARY)), font));
+		}
 		layout.addChild(new NexoModuleRow(0, 0, ROW_WIDTH, 36,
 				Component.translatable("nexomod.qol.noRender.dynamic"),
 				Component.translatable("nexomod.qol.noRender.dynamic.description"),

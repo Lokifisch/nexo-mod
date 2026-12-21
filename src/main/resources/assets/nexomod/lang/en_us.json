@@ -220,6 +220,7 @@
   "nexomod.qol.noRender.threshold": "FPS Threshold: %s",
   "nexomod.qol.noRender.search": "Search entities...",
   "nexomod.qol.noRender.autoHidden": " (auto)",
+  "nexomod.qol.noRender.off": "No Render is off: nothing is hidden. Turn it on in the quick settings.",
   "nexomod.qol.damageNumbers": "Damage Numbers",
   "nexomod.qol.damageNumbers.description": "Floating combat text where a hit landed",
   "nexomod.qol.tntTimer": "TNT Timer",

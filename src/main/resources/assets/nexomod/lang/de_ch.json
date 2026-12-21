@@ -215,6 +215,7 @@
   "nexomod.qol.noRender.threshold": "FPS-Schwelle: %s",
   "nexomod.qol.noRender.search": "Entitäten suchen...",
   "nexomod.qol.noRender.autoHidden": " (automatisch)",
+  "nexomod.qol.noRender.off": "No Render isch uus: nüt wird usgblendet. I de Schnellistellige iischalte.",
   "nexomod.qol.damageNumbers": "Schadenszahlen",
   "nexomod.qol.damageNumbers.description": "Schwebender Kampftext, wo ein Treffer landete",
   "nexomod.qol.tntTimer": "TNT-Timer",
