@@ -100,20 +100,16 @@ final class NexoTitlePlayer extends AbstractWidget {
 		float rotX = -pitch * Mth.RAD_TO_DEG;
 		float rotY = yaw * Mth.RAD_TO_DEG;
 		Identifier capeTexture = capeTexture(current);
-		// Drawn on the side it is on: behind the body when the figure faces out, in front when turned round.
-		boolean capeNear = Mth.cos(yaw) < 0F;
 		Identifier skinTexture = current.body().texturePath();
-		if (capeTexture == null || !capeNear) {
-			if (capeTexture != null) {
-				drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
-			}
+		if (capeTexture == null) {
 			dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, model, skinTexture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
 			return;
 		}
-		// Seen from behind the cape and the figure are separate draws with no shared depth, so a plain
-		// "cape last" put the cape over the head. The head sticks out past the cape, so it goes last:
-		// body without head, the cape, then the head alone. skin() only queues the draw and keeps the
-		// model, so each of the two passes needs a model of its own.
+		// The cape and the figure are separate draws with no shared depth, so with a cape the figure is
+		// drawn as body, cape and head, farthest first. Nearness along the view axis, in model units:
+		// the head sits ~12 above the body (nearer when seen from above), the cape ~3 behind the back
+		// (nearer when turned round). skin() only queues the draw and keeps the model, so the body and
+		// the head each need a model of their own.
 		if (split == null || splitSlim != slimArms) {
 			var models = Minecraft.getInstance().getEntityModels();
 			var layer = slimArms ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER;
@@ -133,9 +129,16 @@ final class NexoTitlePlayer extends AbstractWidget {
 		}
 		pose(split[0].root(), t, bob);
 		pose(split[1].root(), t, bob);
-		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, split[0], skinTexture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
-		drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
-		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, split[1], skinTexture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
+		float[] near = {0F, -3F * Mth.cos(yaw) * Mth.cos(pitch), 12F * Mth.sin(pitch) + 3.5F}; // body, cape, head
+		Integer[] order = {0, 1, 2};
+		java.util.Arrays.sort(order, java.util.Comparator.comparingDouble(i -> near[i]));
+		for (int part : order) {
+			if (part == 1) {
+				drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
+			} else {
+				dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, split[part == 0 ? 0 : 1], skinTexture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
+			}
+		}
 	}
 
 	/** The idle pose, on whichever copy of the player model is about to be drawn. */
