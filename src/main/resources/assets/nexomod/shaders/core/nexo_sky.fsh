@@ -32,8 +32,15 @@ layout(std140) uniform Globals {
     int UseRgss;
 };
 
+// Vanilla's vertex shader names its outputs without locations before 26.3; inputs with an explicit
+// location then never meet them (vertexColor reads 0). NexoBackdrop sets the define on those versions.
+#ifdef NEXO_UNLOCATED_VARYINGS
+in vec2 texCoord0;
+in vec4 vertexColor;
+#else
 layout(location = 0) in vec2 texCoord0;
 layout(location = 1) in vec4 vertexColor;
+#endif
 
 layout(location = 0) out vec4 fragColor;
 

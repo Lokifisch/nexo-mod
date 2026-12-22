@@ -419,6 +419,10 @@ public final class NexoDevTour {
 	}
 
 	private static void coldTick(Minecraft mc) {
+		// Count only while the title screen is up: on a loaded machine the splash can outlast 200 ticks.
+		if (wait < 200 && !(mc.gui.screen() instanceof TitleScreen)) {
+			return;
+		}
 		wait++;
 		if (wait == 200) {
 			Screenshot.grab(mc.gameDirectory, "tour-title-cold.png", mc.gameRenderer.mainRenderTarget(), 1,

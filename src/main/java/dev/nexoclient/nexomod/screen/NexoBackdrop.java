@@ -785,6 +785,9 @@ public final class NexoBackdrop {
 				}
 			}
 //#endif
+//#if <26.3
+			builder.withShaderDefine("NEXO_UNLOCATED_VARYINGS"); // vanilla's vertex shader names its outputs without locations before 26.3
+//#endif
 			return builder.build();
 		} catch (RuntimeException e) {
 			NexoMod.LOGGER.warn("[nexomod] Could not build the sky shader pipeline {}; it falls back to plain.", location, e);
