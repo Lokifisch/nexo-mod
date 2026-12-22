@@ -49,6 +49,9 @@ final class NexoTitlePlayer extends AbstractWidget {
 	private Model.Simple wide;
 	private Model.Simple slim;
 	private Model.Simple cape;
+	/** Body-without-head and head-only copies, for the back view with a cape. */
+	private Model.Simple[] split;
+	private boolean splitSlim;
 
 	private float yaw = REST_YAW;
 	private float pitch = REST_PITCH;
@@ -86,12 +89,60 @@ final class NexoTitlePlayer extends AbstractWidget {
 		float t = (now - started) / 1000F;
 		update(now, t, dt, mouseX, mouseY);
 
-		Model.Simple model = model(current.model() == PlayerModelType.SLIM);
-		ModelPart root = model.root();
+		boolean slimArms = current.model() == PlayerModelType.SLIM;
+		Model.Simple model = model(slimArms);
+		float bob = Mth.sin(t * 1.8F) * 0.9F;
+		pose(model.root(), t, bob);
+		// 0.92 of the height rather than vanilla's 0.97: headroom for the bob's peak
+		// and a raised glance, which would otherwise clip the top of the hat.
+		float scale = 0.92F * getHeight() / 2.125F;
+		// Minecraft tips the top towards the viewer for a negative rotationX; the launcher's pitch is the other way.
+		float rotX = -pitch * Mth.RAD_TO_DEG;
+		float rotY = yaw * Mth.RAD_TO_DEG;
+		Identifier capeTexture = capeTexture(current);
+		// Drawn on the side it is on: behind the body when the figure faces out, in front when turned round.
+		boolean capeNear = Mth.cos(yaw) < 0F;
+		Identifier skinTexture = current.body().texturePath();
+		if (capeTexture == null || !capeNear) {
+			if (capeTexture != null) {
+				drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
+			}
+			dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, model, skinTexture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
+			return;
+		}
+		// Seen from behind the cape and the figure are separate draws with no shared depth, so a plain
+		// "cape last" put the cape over the head. The head sticks out past the cape, so it goes last:
+		// body without head, the cape, then the head alone. skin() only queues the draw and keeps the
+		// model, so each of the two passes needs a model of its own.
+		if (split == null || splitSlim != slimArms) {
+			var models = Minecraft.getInstance().getEntityModels();
+			var layer = slimArms ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER;
+			split = new Model.Simple[] {new Model.Simple(models.bakeLayer(layer), RenderTypes::entityTranslucent),
+					new Model.Simple(models.bakeLayer(layer), RenderTypes::entityTranslucent)};
+			splitSlim = slimArms;
+			for (String name : new String[] {"head", "hat"}) {
+				if (split[0].root().hasChild(name)) {
+					split[0].root().getChild(name).visible = false;
+				}
+			}
+			for (String name : new String[] {"body", "right_arm", "left_arm", "right_leg", "left_leg"}) {
+				if (split[1].root().hasChild(name)) {
+					split[1].root().getChild(name).visible = false;
+				}
+			}
+		}
+		pose(split[0].root(), t, bob);
+		pose(split[1].root(), t, bob);
+		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, split[0], skinTexture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
+		drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
+		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, split[1], skinTexture, scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
+	}
+
+	/** The idle pose, on whichever copy of the player model is about to be drawn. */
+	private void pose(ModelPart root, float t, float bob) {
 		// Rig::idle: swings positive forwards, spreads positive away from the body.
 		float swing = Mth.sin(t * 1.34F) * 0.16F;
 		float spread = 0.09F + Mth.cos(t * 1.8F) * 0.08F;
-		float bob = Mth.sin(t * 1.8F) * 0.9F;
 		ModelPart head = root.getChild("head");
 		// Minecraft turns a head towards the model's own right for a positive yRot,
 		// which is the viewer's left on a figure facing out; look is in screen terms.
@@ -117,22 +168,6 @@ final class NexoTitlePlayer extends AbstractWidget {
 		// offscreen render, where moving the picture's bounds would step a whole GUI
 		// pixel at a time and stutter. Positive is down there, so rising is negative.
 		root.y = -bob;
-		// 0.92 of the height rather than vanilla's 0.97: headroom for the bob's peak
-		// and a raised glance, which would otherwise clip the top of the hat.
-		float scale = 0.92F * getHeight() / 2.125F;
-		// Minecraft tips the top towards the viewer for a negative rotationX; the launcher's pitch is the other way.
-		float rotX = -pitch * Mth.RAD_TO_DEG;
-		float rotY = yaw * Mth.RAD_TO_DEG;
-		Identifier capeTexture = capeTexture(current);
-		// Drawn on the side it is on: behind the body when the figure faces out, in front when turned round.
-		boolean capeNear = Mth.cos(yaw) < 0F;
-		if (capeTexture != null && !capeNear) {
-			drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
-		}
-		dev.nexoclient.nexomod.compat.NexoCompat.skin(graphics, model, current.body().texturePath(), scale, rotX, rotY, -1.0625F, getX(), getY(), getRight(), getBottom());
-		if (capeTexture != null && capeNear) {
-			drawCape(graphics, capeTexture, scale, rotX, rotY, bob, t);
-		}
 	}
 
 	/** The player's Nexo cape if they wear one (known from the launcher before any world loads), else their Mojang cape. */
