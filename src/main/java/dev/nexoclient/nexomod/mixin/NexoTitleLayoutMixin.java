@@ -317,7 +317,7 @@ public abstract class NexoTitleLayoutMixin extends Screen {
 		// Not a scaled-up small font (its glyphs are magnified and look jagged): the same typeface rasterised
 		// at title size by assets/nexomod/font/title.json, drawn 1:1.
 		Component wordmark = Component.literal("NEXO").withStyle(style -> style.withFont(TITLE_FONT));
-		graphics.text(font, wordmark, 0, -3, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
+		graphics.text(font, wordmark, 0, 23, NexoStyle.fade(NexoStyle.TEXT_PRIMARY, alpha), false);
 		pose.popMatrix();
 
 		int underlineTop = top + 36;
