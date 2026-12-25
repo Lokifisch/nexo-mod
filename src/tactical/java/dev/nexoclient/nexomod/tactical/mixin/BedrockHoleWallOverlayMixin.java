@@ -24,6 +24,8 @@ import dev.nexoclient.nexomod.screen.NexoConfig;
  * overlay is painted over the finished frame, so no amount of always-on-top
  * helps: the fix has to be here.
  *
+ * Freecam drops it too: on 26.3+ the block is picked from the camera, which freecam flies through walls.
+ *
  * With the hole finder on, the overlay is dropped, which is what makes the
  * highlights usable while you're actually digging in the layer. Everything else
  * this renderer does — the water and fire overlays, item activation — is
@@ -45,7 +47,7 @@ public class BedrockHoleWallOverlayMixin {
 //#else
 	private static void nexomod$seeThroughWallWhileFinding(net.minecraft.world.entity.player.Player player, CallbackInfoReturnable<BlockState> cir) {
 //#endif
-		if (cir.getReturnValue() != null && NexoConfig.get().bedrockHoleFinderEnabled()) {
+		if (cir.getReturnValue() != null && (NexoConfig.get().bedrockHoleFinderEnabled() || dev.nexoclient.nexomod.tactical.freecam.NexoFreecam.active())) {
 			cir.setReturnValue(null);
 		}
 	}

@@ -175,10 +175,22 @@ public final class NexoMacroDispatcher {
 		return 1;
 	}
 
+	/** Lets another feature claim a macro line before it goes to chat; returns true when it took the line. */
+	private static final java.util.List<java.util.function.Predicate<String>> INTERCEPTORS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	public static void addInterceptor(java.util.function.Predicate<String> interceptor) {
+		INTERCEPTORS.add(interceptor);
+	}
+
 	private static void sendOne(Minecraft mc, String rawCommand) {
 		String command = resolvePlaceholders(mc, rawCommand);
 		if (command.isEmpty() || mc.player == null || mc.getConnection() == null) {
 			return;
+		}
+		for (java.util.function.Predicate<String> interceptor : INTERCEPTORS) {
+			if (interceptor.test(command)) {
+				return;
+			}
 		}
 		if (command.startsWith("/")) {
 			mc.player.connection.sendCommand(command.substring(1));

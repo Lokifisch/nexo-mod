@@ -83,6 +83,7 @@ public class NexoTacticalFeatures implements ClientModInitializer {
 		NexoChunkHistory.register();
 		NexoGhostMode.register();
 		NexoMacroTriggers.register();
+		dev.nexoclient.nexomod.tactical.link.NexoLink.register();
 		NexoChunkBorderOverlay.register();
 		// Light level and nearby hostiles, the two stats NexoStatsRegistry has
 		// always documented as coming from this side.
